@@ -1065,6 +1065,38 @@ dojo.declare("com.nuclearunicorn.game.ui.Button", com.nuclearunicorn.core.Contro
 		this.updateVisible();
 		this.afterRender();
 
+		//Favorite star (whitelist) - appended to button content, guaranteed visible
+		var favKey = (this.controller && typeof(this.controller.getFavoriteKey) === "function") ? this.controller.getFavoriteKey(this.model) : null;
+		if (favKey) {
+			if (!this.model.favoriteLink) {
+				this.model.favoriteLink = {
+					title: (typeof(this.game.isFavorite) === "function" && this.game.isFavorite(favKey)) ? "\u2605" : "\u2606",
+					fk: favKey,
+					handler: function(){ /*placeholder*/ }
+				};
+			}
+			var isFav = (typeof(this.game.isFavorite) === "function") ? this.game.isFavorite(favKey) :
+				(this.game.bld && typeof(this.game.bld.isFavorite) === "function" ? this.game.bld.isFavorite(favKey) : false);
+			var star = dojo.create("span", {
+				innerHTML: isFav ? "\u2605" : "\u2606",
+				className: "fav-star",
+				style: { float: "right", cursor: "pointer", paddingLeft: "4px", fontWeight: "bold" }
+			}, this.buttonContent);
+			var btn = this;
+			var ctrl = this.controller;
+			var model = this.model;
+			dojo.connect(star, "onclick", this, function(e){
+				e.stopPropagation();
+				e.preventDefault();
+				if (typeof(ctrl.handleFavoriteClick) === "function") {
+					ctrl.handleFavoriteClick(model, favKey);
+				} else if (typeof(btn.game.toggleFavorite) === "function") {
+					btn.game.toggleFavorite(favKey);
+					btn.game.ui.render();
+				}
+			});
+		}
+
 		dojo.connect(this.domNode, "onclick", this, "onClick");
 		dojo.connect(this.domNode, "onkeypress", this, "onKeyPress");
 	},
@@ -2154,9 +2186,7 @@ dojo.declare("com.nuclearunicorn.game.ui.BuildingBtn", com.nuclearunicorn.game.u
 			this.toggleAutomation = this.addLink(this.model.toggleAutomationLink);
 		}
 
-		if (this.model && this.model.favoriteLink){
-			this.favorite = this.addLink(this.model.favoriteLink);
-		}
+		// favorite star handled in Button.render (title) to guarantee visibility
 	},
 
 	sell: function(event){
