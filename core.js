@@ -2183,11 +2183,7 @@ dojo.declare("com.nuclearunicorn.game.ui.BuildingBtn", com.nuclearunicorn.game.u
 			this.toggleAutomation = this.addLink(this.model.toggleAutomationLink);
 		}
 
-		if (this.model && this.model.favoriteLink){
-			this.favorite = this.addLink(this.model.favoriteLink);
-		} else {
-			console.log("NO FAV LINK", this.model && this.model.metadata && this.model.metadata.name, this.model && this.model.favoriteLink);
-		}
+		// favorite star is rendered directly in Button.render (avoid duplicate links)
 	},
 
 	sell: function(event){
