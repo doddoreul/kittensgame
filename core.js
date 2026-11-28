@@ -1803,7 +1803,7 @@ var BuildingBtnController = dojo.declare("com.nuclearunicorn.game.ui.BuildingBtn
 		if (model.metadata && model.metadata.name && typeof(this.game.isFavorite) === "function") {
 			var self = this;
 			model.favoriteLink = {
-				title: this.game.bld.isFavorite(model.metadata.name) ? "★" : "☆",
+				title: this.game.isFavorite(model.metadata.name) ? "\u2605" : "\u2606",
 				tooltip: $I("ui.favorite"),
 				enabled: true,
 				handler: function(btn){
