@@ -2906,6 +2906,7 @@ dojo.declare("classes.managers.BuildingsManager", com.nuclearunicorn.core.TabMan
 		if (saveData.bldData && saveData.bldData.favoriteBuildings) {
 			for (var i = 0; i < saveData.bldData.favoriteBuildings.length; i++) {
 				this.favoriteBuildings[saveData.bldData.favoriteBuildings[i]] = true;
+				this.game.favoriteItems[saveData.bldData.favoriteBuildings[i]] = true;
 			}
 		}
 		this.loadMetadata(this.buildingsData, saveData.buildings, "buildings");
@@ -2915,6 +2916,7 @@ dojo.declare("classes.managers.BuildingsManager", com.nuclearunicorn.core.TabMan
 
 	resetState: function(){
 		this.favoriteBuildings = {};
+		this.game.favoriteItems = {};
 		for (var i = 0; i < this.buildingsData.length; i++){
 			var bld = this.buildingsData[i];
 

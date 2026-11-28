@@ -871,9 +871,9 @@ var ButtonController = dojo.declare("com.nuclearunicorn.game.ui.ButtonController
 				reason: "not-enabled"
 			};
 		}
-		//QoL: building whitelist (favorites) guard
-		if (model.options && model.options.building && this.game.bld && typeof(this.game.bld.hasFavorites) === "function"
-			&& this.game.bld.hasFavorites() && !this.game.bld.isFavorite(model.options.building)) {
+		//Whitelist (favorites) guard: if any favorite exists, only favorites can be bought
+		if (model.metadata && model.metadata.name && typeof(this.game.hasFavorites) === "function"
+			&& this.game.hasFavorites() && !this.game.isFavorite(model.metadata.name)) {
 			return {
 				itemBought: false,
 				reason: "not-enabled"
@@ -1799,8 +1799,8 @@ var BuildingBtnController = dojo.declare("com.nuclearunicorn.game.ui.BuildingBtn
 		if (typeof(model.metadata.on) != "undefined") {
 			model.on = model.metadata.on;
 		}
-		//QoL: favorite (whitelist) toggle for buildings
-		if (model.options && model.options.building && model.metadata && model.metadata.name && this.game.bld && typeof(this.game.bld.isFavorite) === "function") {
+		//Whitelist (favorites) toggle for any buyable item
+		if (model.metadata && model.metadata.name && typeof(this.game.isFavorite) === "function") {
 			var self = this;
 			model.favoriteLink = {
 				title: this.game.bld.isFavorite(model.metadata.name) ? "★" : "☆",
@@ -2040,7 +2040,7 @@ var BuildingBtnController = dojo.declare("com.nuclearunicorn.game.ui.BuildingBtn
 
 	handleFavoriteClick: function(model) {
 		var building = model.metadata;
-		this.game.bld.toggleFavorite(building.name);
+		this.game.toggleFavorite(building.name);
 		this.game.ui.render();
 	}
 });

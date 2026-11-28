@@ -602,6 +602,25 @@ var Server = dojo.declare("classes.game.Server", null, {
 		});
 	},
 
+	isFavorite: function(name){
+		return !!this.favoriteItems[name];
+	},
+
+	toggleFavorite: function(name){
+		if (this.favoriteItems[name]) {
+			delete this.favoriteItems[name];
+		} else {
+			this.favoriteItems[name] = true;
+		}
+	},
+
+	hasFavorites: function(){
+		for (var k in this.favoriteItems) {
+			if (this.favoriteItems[k]) { return true; }
+		}
+		return false;
+	},
+
 	/** @param {SaveData} saveData */
 	save: function(saveData) {
 		saveData.server = {
@@ -2477,6 +2496,7 @@ var GamePage = dojo.declare("com.nuclearunicorn.game.ui.GamePage", null, {
 			notation: "si",
 			batchSize: 10
 		};
+		this.favoriteItems = {};
 
 		this.console = new com.nuclearunicorn.game.log.Console(this);
 		this.telemetry = new classes.game.Telemetry(this);
@@ -2924,6 +2944,7 @@ var GamePage = dojo.declare("com.nuclearunicorn.game.ui.GamePage", null, {
 			startedWithoutChronospheres: this.startedWithoutChronospheres,
 
 			opts : this.opts,
+			favorites: Object.keys(this.favoriteItems),
 			lastBackup: this.lastBackup
 		};
 
@@ -3172,6 +3193,13 @@ var GamePage = dojo.declare("com.nuclearunicorn.game.ui.GamePage", null, {
 			//Opt out existing saves, opt in all new games
 			if (!data.opts || data.opts.hodl === undefined) {
 				this.opts.hodl = false;
+			}
+
+			this.favoriteItems = {};
+			if (data.favorites) {
+				for (var fi = 0; fi < data.favorites.length; fi++) {
+					this.favoriteItems[data.favorites[fi]] = true;
+				}
 			}
 
 			this.updateOptionsUI();
