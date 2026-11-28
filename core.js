@@ -2204,7 +2204,7 @@ dojo.declare("com.nuclearunicorn.game.ui.BuildingBtn", com.nuclearunicorn.game.u
 		}
 		//Update this specific link even if there are 0 of the building in question:
 		this.updateLink(this.toggleAutomation, this.model.toggleAutomationLink);
-		if (this.model && this.model.favoriteLink){
+		if (this.model && this.model.favoriteLink && !this.favorite){
 			this.favorite = this.addLink(this.model.favoriteLink);
 		}
 		this.updateLink(this.favorite, this.model.favoriteLink);
