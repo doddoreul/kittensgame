@@ -873,8 +873,11 @@ var ButtonController = dojo.declare("com.nuclearunicorn.game.ui.ButtonController
 		}
 		//Whitelist (favorites) guard: if any favorite exists, only favorites can be bought
 		var buyFavKey = this.getFavoriteKey(model);
-		if (buyFavKey && typeof(this.game.hasFavorites) === "function"
-			&& this.game.hasFavorites() && !this.game.isFavorite(buyFavKey)) {
+		var hasFavs = (typeof(this.game.hasFavorites) === "function") ? this.game.hasFavorites() :
+			(this.game.bld && typeof(this.game.bld.hasFavorites) === "function" ? this.game.bld.hasFavorites() : false);
+		var isFav = (typeof(this.game.isFavorite) === "function") ? this.game.isFavorite(buyFavKey) :
+			(this.game.bld && typeof(this.game.bld.isFavorite) === "function" ? this.game.bld.isFavorite(buyFavKey) : false);
+		if (buyFavKey && hasFavs && !isFav) {
 			return {
 				itemBought: false,
 				reason: "not-enabled"
@@ -1802,10 +1805,12 @@ var BuildingBtnController = dojo.declare("com.nuclearunicorn.game.ui.BuildingBtn
 		}
 		//Whitelist (favorites) toggle for any buyable item
 		var favKey = this.getFavoriteKey(model);
-		if (favKey && typeof(this.game.isFavorite) === "function") {
+		if (favKey) {
 			var self = this;
+			var isFav = (typeof(this.game.isFavorite) === "function") ? this.game.isFavorite(favKey) :
+				(this.game.bld && typeof(this.game.bld.isFavorite) === "function" ? this.game.bld.isFavorite(favKey) : false);
 			model.favoriteLink = {
-				title: this.game.isFavorite(favKey) ? "&#9733;" : "&#9734;",
+				title: isFav ? "&#9733;" : "&#9734;",
 				tooltip: $I("ui.favorite"),
 				enabled: true,
 				handler: function(btn){
@@ -2042,7 +2047,11 @@ var BuildingBtnController = dojo.declare("com.nuclearunicorn.game.ui.BuildingBtn
 
 	handleFavoriteClick: function(model, favKey) {
 		if (!favKey) { favKey = this.getFavoriteKey(model); }
-		this.game.toggleFavorite(favKey);
+		if (typeof(this.game.toggleFavorite) === "function") {
+			this.game.toggleFavorite(favKey);
+		} else if (this.game.bld && typeof(this.game.bld.toggleFavorite) === "function") {
+			this.game.bld.toggleFavorite(favKey);
+		}
 		this.game.ui.render();
 	},
 
