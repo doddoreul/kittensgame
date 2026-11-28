@@ -872,8 +872,9 @@ var ButtonController = dojo.declare("com.nuclearunicorn.game.ui.ButtonController
 			};
 		}
 		//Whitelist (favorites) guard: if any favorite exists, only favorites can be bought
-		if (model.metadata && model.metadata.name && typeof(this.game.hasFavorites) === "function"
-			&& this.game.hasFavorites() && !this.game.isFavorite(model.metadata.name)) {
+		var buyFavKey = this.getFavoriteKey(model);
+		if (buyFavKey && typeof(this.game.hasFavorites) === "function"
+			&& this.game.hasFavorites() && !this.game.isFavorite(buyFavKey)) {
 			return {
 				itemBought: false,
 				reason: "not-enabled"
@@ -1800,14 +1801,15 @@ var BuildingBtnController = dojo.declare("com.nuclearunicorn.game.ui.BuildingBtn
 			model.on = model.metadata.on;
 		}
 		//Whitelist (favorites) toggle for any buyable item
-		if (model.metadata && model.metadata.name && typeof(this.game.isFavorite) === "function") {
+		var favKey = this.getFavoriteKey(model);
+		if (favKey && typeof(this.game.isFavorite) === "function") {
 			var self = this;
 			model.favoriteLink = {
-				title: this.game.isFavorite(model.metadata.name) ? "&#9733;" : "&#9734;",
+				title: this.game.isFavorite(favKey) ? "&#9733;" : "&#9734;",
 				tooltip: $I("ui.favorite"),
 				enabled: true,
 				handler: function(btn){
-					self.handleFavoriteClick(model);
+					self.handleFavoriteClick(model, favKey);
 				}
 			};
 		}
@@ -2038,10 +2040,18 @@ var BuildingBtnController = dojo.declare("com.nuclearunicorn.game.ui.BuildingBtn
 		this.game.upgrade({buildings: [building.name]});
 	},
 
-	handleFavoriteClick: function(model) {
-		var building = model.metadata;
-		this.game.toggleFavorite(building.name);
+	handleFavoriteClick: function(model, favKey) {
+		if (!favKey) { favKey = this.getFavoriteKey(model); }
+		this.game.toggleFavorite(favKey);
 		this.game.ui.render();
+	},
+
+	getFavoriteKey: function(model) {
+		if (model.metadata && model.metadata.name) { return model.metadata.name; }
+		if (model.options && model.options.building) { return model.options.building; }
+		if (model.options && model.options.id) { return model.options.id; }
+		if (model.options && model.options.key) { return model.options.key; }
+		return model.name;
 	}
 });
 
