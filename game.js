@@ -603,10 +603,12 @@ var Server = dojo.declare("classes.game.Server", null, {
 	},
 
 	isFavorite: function(name){
+		if (!this.favoriteItems) { this.favoriteItems = {}; }
 		return !!this.favoriteItems[name];
 	},
 
 	toggleFavorite: function(name){
+		if (!this.favoriteItems) { this.favoriteItems = {}; }
 		if (this.favoriteItems[name]) {
 			delete this.favoriteItems[name];
 		} else {
@@ -615,6 +617,7 @@ var Server = dojo.declare("classes.game.Server", null, {
 	},
 
 	hasFavorites: function(){
+		if (!this.favoriteItems) { this.favoriteItems = {}; }
 		for (var k in this.favoriteItems) {
 			if (this.favoriteItems[k]) { return true; }
 		}
