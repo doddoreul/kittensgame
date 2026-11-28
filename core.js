@@ -1065,6 +1065,35 @@ dojo.declare("com.nuclearunicorn.game.ui.Button", com.nuclearunicorn.core.Contro
 		this.updateVisible();
 		this.afterRender();
 
+		//Favorite star (whitelist) - rendered directly to avoid link-render issues
+		if (!this.model.favoriteLink && this.controller && typeof(this.controller.getFavoriteKey) === "function") {
+			var fk = this.controller.getFavoriteKey(this.model);
+			if (fk) {
+				var btnModel = this.model;
+				var ctrl = this.controller;
+				this.model.favoriteLink = {
+					title: (typeof(this.game.isFavorite) === "function" && this.game.isFavorite(fk)) ? "&#9733;" : "&#9734;",
+					fk: fk,
+					handler: function(){ ctrl.handleFavoriteClick(btnModel, fk); }
+				};
+			}
+		}
+		if (this.model.favoriteLink) {
+			var self = this;
+			var star = dojo.create("span", {
+				innerHTML: this.model.favoriteLink.title,
+				className: "fav-star",
+				style: { float: "right", cursor: "pointer", paddingLeft: "4px" }
+			}, this.buttonContent);
+			dojo.connect(star, "onclick", this, function(e){
+				e.stopPropagation();
+				e.preventDefault();
+				if (this.model.favoriteLink && typeof(this.model.favoriteLink.handler) === "function") {
+					this.model.favoriteLink.handler();
+				}
+			});
+		}
+
 		dojo.connect(this.domNode, "onclick", this, "onClick");
 		dojo.connect(this.domNode, "onkeypress", this, "onKeyPress");
 	},
