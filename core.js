@@ -872,7 +872,7 @@ var ButtonController = dojo.declare("com.nuclearunicorn.game.ui.ButtonController
 			};
 		}
 		//Whitelist (favorites) guard: if any favorite exists, only favorites can be bought
-		var buyFavKey = this.getFavoriteKey(model);
+		var buyFavKey = (typeof(this.getFavoriteKey) === "function") ? this.getFavoriteKey(model) : (model.name || null);
 		var hasFavs = (typeof(this.game.hasFavorites) === "function") ? this.game.hasFavorites() :
 			(this.game.bld && typeof(this.game.bld.hasFavorites) === "function" ? this.game.bld.hasFavorites() : false);
 		var isFav = (typeof(this.game.isFavorite) === "function") ? this.game.isFavorite(buyFavKey) :

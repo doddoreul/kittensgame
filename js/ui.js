@@ -168,6 +168,8 @@ dojo.declare("classes.ui.DesktopUI", classes.ui.UISystem, {
     //current selected game tab
     activeTabId: "Bonfire",
 
+    _activeTabStorageKey: "kg.activeTabId",
+
     keyStates: {
         shiftKey: false,
         ctrlKey: false,
@@ -184,6 +186,12 @@ dojo.declare("classes.ui.DesktopUI", classes.ui.UISystem, {
 
     constructor: function(containerId){
         this.containerId = containerId;
+
+        try {
+            this.activeTabId = localStorage.getItem(this._activeTabStorageKey) || "Bonfire";
+        } catch (e) {
+            this.activeTabId = "Bonfire";
+        }
 
         dojo.connect($("html")[0],"onclick", this, function() {
             this.game.stats.getStat("totalClicks").val += 1;
@@ -321,7 +329,7 @@ dojo.declare("classes.ui.DesktopUI", classes.ui.UISystem, {
                     tabIndex = event.keyCode - 49;
                 }
                 if (this.game.tabs[tabIndex].visible){
-                    this.game.ui.activeTabId = this.game.tabs[tabIndex].tabId;
+                    this.game.ui.setActiveTab(this.game.tabs[tabIndex].tabId);
                     this.game.ui.render();
                 }
             } else if (!isInputElement && (event.keyCode == 37 || event.keyCode == 39)){ //left arrow, right arrow
@@ -339,14 +347,14 @@ dojo.declare("classes.ui.DesktopUI", classes.ui.UISystem, {
                 var jump = event.keyCode == 37 ? -1 : 1;
                 var switchTab = visibleTabs[activeTabIndex + jump];
                 if (switchTab){
-                    this.game.ui.activeTabId = switchTab.tabId;
+                    this.game.ui.setActiveTab(switchTab.tabId);
                     this.game.ui.render();
                 }
             } else if (!isInputElement && keybind && keybind.name != this.game.ui.activeTabId ) {
                 // If a keybound is found and the tab isn't current
                 for (var i = 0; i < this.game.tabs.length; i++){
                     if (this.game.tabs[i].tabId === keybind.name && this.game.tabs[i].visible){
-                        this.game.ui.activeTabId = keybind.name;
+                        this.game.ui.setActiveTab(keybind.name);
                         this.game.ui.render();
                         break;
                     }
@@ -375,6 +383,13 @@ dojo.declare("classes.ui.DesktopUI", classes.ui.UISystem, {
         UIUtils.attachTooltip(game, $("#schemeTip")[0], 0, 20, function() {
             return "<div class='option-tooltip'>" + $I("ui.option.scheme.tip") + "</div>";
         });
+    },
+
+    setActiveTab: function(tabId){
+        this.activeTabId = tabId;
+        try {
+            localStorage.setItem(this._activeTabStorageKey, tabId);
+        } catch (e) {}
     },
 
     render: function(){
@@ -431,7 +446,7 @@ dojo.declare("classes.ui.DesktopUI", classes.ui.UISystem, {
             dojo.connect(tabLink, "onclick", this,
                 dojo.partial(
                     function(tab){
-                        this.activeTabId = tab.tabId;
+                        this.setActiveTab(tab.tabId);
                         this.render();
 
                         this.game.telemetry.logRouteChange(tab.tabId);
