@@ -1922,7 +1922,7 @@
     "ui.option.compress.savefile": "Compresser le fichier de sauvegarde exporté <i>(expérimental)<br>\nATTENTION : génère des fichiers de sauvegarde NON COMPATIBLES avec les anciennes versions.</i>",
     "ui.option.hodl": "Mode HODL",
     "ui.favorite": "Favori",
-    "village.autoFestival": "Festival auto (>=1500 PM, 5k culture, 2.5k parchemin)",
+    "village.autoFestival": "Festival auto",
     "ui.option.hodl.tip": "Utiliser une valeur dynamique du b-coin",
     "ui.option.qol": "Améliorations QoL",
     "ui.option.qol.tip": "Activer/désactiver les améliorations de qualité de vie",

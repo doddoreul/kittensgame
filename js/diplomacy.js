@@ -13,6 +13,7 @@ dojo.declare("classes.managers.DiplomacyManager", null, {
 	cachedAmbassadorEffects: null, //We need to cache this separately from globalEffectsCached because, I dunno, reasons.  ???  I guess there just are problems with how globalEffectsCached is recalculated, & we want these cached effects to update every tick.
 
 	nonRandomTrades: 0, //Way to prevent using the undo feature to exploit RNG
+	autoTrades: {},
 	nonRandomResetDays: 0, //nonRandomTrades will get reset to 0 after enough game-days have passed
 
 	races: [{
@@ -419,7 +420,8 @@ dojo.declare("classes.managers.DiplomacyManager", null, {
 		saveData.diplomacy = {
 			races: this.game.bld.filterMetadata(this.races, [
 				"name", "embassyLevel", "unlocked", "collapsed", "energy", "duration", "pinned"
-			])
+			]),
+			autoTrades: this.autoTrades
 		};
 		if (this.get("leviathans").autoPinned) {
 			saveData.diplomacy.autoPinLeviathans = true;
@@ -430,6 +432,7 @@ dojo.declare("classes.managers.DiplomacyManager", null, {
 		if (saveData.diplomacy) {
 			this.game.bld.loadMetadata(this.races, saveData.diplomacy.races, "races");
 			this.get("leviathans").autoPinned = saveData.diplomacy.autoPinLeviathans || false;
+			this.autoTrades = saveData.diplomacy.autoTrades || {};
 		}
 		this.nonRandomTrades = 0; //Don't preserve this in the save-state (has very little meaningful gameplay value)
 		this.nonRandomResetDays = 0;
@@ -602,6 +605,16 @@ dojo.declare("classes.managers.DiplomacyManager", null, {
 			this.game.msg($I("trade.msg.emissary", [race.title]), "notice");
 		}
 		this.checkQueueEmbassyUnlockCondition();
+
+		//QoL: auto trade 5 caravans per race when enabled and affordable
+		if (this.game.opts.enableQoL && !this.game.isPaused && !this.game.isReadOnly()) {
+			for (var ai = 0; ai < this.races.length; ai++) {
+				var autoRace = this.races[ai];
+				if (autoRace.unlocked && this.autoTrades[autoRace.name] && this.hasMultipleResources(autoRace, 5)) {
+					this.tradeMultiple(autoRace, 5);
+				}
+			}
+		}
 
 		 if (this.game.ironWill && this.game.challenges.isActive('blackSky')) {
 
@@ -1464,6 +1477,17 @@ dojo.declare("com.nuclearunicorn.game.ui.TradeButton", com.nuclearunicorn.game.u
 
 		//20% template
 		this.tradeFifthHref = this.addLink({title: "", handler: ""});
+
+		//auto trade toggle (QoL)
+		this.autoHref = this.addLink({
+			title: this.game.diplomacy.autoTrades[this.race.name] ? "\u25B6" : "\u25A0",
+			tooltip: "Auto trade x5",
+			handler: function() {
+				var d = this.game.diplomacy;
+				d.autoTrades[this.race.name] = !d.autoTrades[this.race.name];
+				this.update();
+			}
+		});
 	},
 
 	update: function(){
@@ -1473,6 +1497,12 @@ dojo.declare("com.nuclearunicorn.game.ui.TradeButton", com.nuclearunicorn.game.u
 
 		// Change button content
 		this.tradeAllHref.link.title = "x" + this.game.getDisplayValueExt(tradeMax, null, false, 0);
+
+		//auto trade link
+		if (this.autoHref) {
+			this.autoHref.link.textContent = this.game.diplomacy.autoTrades[this.race.name] ? "\u25B6" : "\u25A0";
+			dojo.style(this.autoHref.link, "display", this.game.opts.enableQoL ? "" : "none");
+		}
 
 		// Update tradeHalfHref Link
 		var tradeHalf = Math.floor(tradeMax / 2);
