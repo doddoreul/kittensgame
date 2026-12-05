@@ -1,6 +1,7 @@
 dojo.declare("classes.managers.VillageManager", com.nuclearunicorn.core.TabManager, {
 
 	kittens: 0,
+	autoFestival: false,
 
 	maxKittens: 0,
 
@@ -422,6 +423,34 @@ dojo.declare("classes.managers.VillageManager", com.nuclearunicorn.core.TabManag
 		return kittensPerTick;
 	},
 	update: function(){
+		//QoL: auto festival + enable all breweries when resources are available
+		if (this.autoFestival && this.game.opts.enableQoL && !this.game.isPaused && !this.game.isReadOnly()) {
+			var brewery = this.game.bld.get("brewery");
+			if (brewery && brewery.on < brewery.val) {
+				brewery.on = brewery.val;
+				this.game.ui.render();
+			}
+			if (!this.game.calendar.festivalDays) {
+				var prices = [
+					{ name: "manpower", val: 1500 },
+					{ name: "culture", val: 5000 },
+					{ name: "parchment", val: 2500 }
+				];
+				var canAfford = true;
+				for (var pi = 0; pi < prices.length; pi++) {
+					var pres = this.game.resPool.get(prices[pi].name);
+					if (pres && pres.value < prices[pi].val) { canAfford = false; break; }
+				}
+				if (canAfford) {
+					for (var pi = 0; pi < prices.length; pi++) {
+						var pres = this.game.resPool.get(prices[pi].name);
+						if (pres) { pres.value -= prices[pi].val; }
+					}
+					this.holdFestival(1);
+				}
+			}
+		}
+
 		//calculate kittens
 		var kittensPerTick = this.calculateKittensPerTick();
 
@@ -860,7 +889,8 @@ dojo.declare("classes.managers.VillageManager", com.nuclearunicorn.core.TabManag
 			hadKittenHunters: this.sim.hadKittenHunters,
 			nextKittenProgress: this.sim.nextKittenProgress,
 			map: this.map.save(),
-			loadouts: loadouts
+			loadouts: loadouts,
+			autoFestival: this.autoFestival
 		};
 	},
 
@@ -915,6 +945,7 @@ dojo.declare("classes.managers.VillageManager", com.nuclearunicorn.core.TabManag
 			if (saveData.village.map){
 				this.map.load(saveData.village.map);
 			}
+			this.autoFestival = saveData.village.autoFestival || false;
 
 			var loadouts = saveData.village.loadouts;
 			this.loadoutController.loadouts = [];
@@ -6055,6 +6086,15 @@ dojo.declare("com.nuclearunicorn.game.ui.tab.Village", com.nuclearunicorn.game.u
 		festivalBtn.render(controlsTd);
 		this.festivalBtn = festivalBtn;
 
+		//QoL: auto festival checkbox
+		var autoDiv = dojo.create("div", {style:{paddingTop:"4px"}}, controlsTd);
+		var autoCheckbox = dojo.create("input", {type:"checkbox", id:"autoFestival"}, autoDiv);
+		dojo.create("label", {for:"autoFestival", innerHTML: " " + $I("village.autoFestival")}, autoDiv);
+		dojo.connect(autoCheckbox, "onclick", this, function(){
+			this.game.village.autoFestival = autoCheckbox.checked;
+		});
+		this.autoFestivalCheckbox = autoCheckbox;
+
 		//manage
 		var optimizeJobsBtn = new com.nuclearunicorn.game.ui.ButtonModern({
 			name: $I("village.btn.manage"),
@@ -6128,6 +6168,10 @@ dojo.declare("com.nuclearunicorn.game.ui.tab.Village", com.nuclearunicorn.game.u
 
 	update: function(){
 		this.inherited(arguments);
+		if (this.autoFestivalCheckbox) {
+			this.autoFestivalCheckbox.parentNode.style.display = this.game.opts.enableQoL ? "" : "none";
+			this.autoFestivalCheckbox.checked = this.game.village.autoFestival;
+		}
 
 		if (this.tdTop){
 			this.tdTop.innerHTML = $I("village.general.free.kittens.label") + ": " + this.game.village.getFreeKittens() + " / " + this.game.village.getDiligentKittens();
