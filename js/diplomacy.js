@@ -1477,17 +1477,6 @@ dojo.declare("com.nuclearunicorn.game.ui.TradeButton", com.nuclearunicorn.game.u
 
 		//20% template
 		this.tradeFifthHref = this.addLink({title: "", handler: ""});
-
-		//auto trade toggle (QoL)
-		this.autoHref = this.addLink({
-			title: this.game.diplomacy.autoTrades[this.race.name] ? "\u25B6" : "\u25A0",
-			tooltip: "Auto trade x5",
-			handler: function() {
-				var d = this.game.diplomacy;
-				d.autoTrades[this.race.name] = !d.autoTrades[this.race.name];
-				this.update();
-			}
-		});
 	},
 
 	update: function(){
@@ -1497,12 +1486,6 @@ dojo.declare("com.nuclearunicorn.game.ui.TradeButton", com.nuclearunicorn.game.u
 
 		// Change button content
 		this.tradeAllHref.link.title = "x" + this.game.getDisplayValueExt(tradeMax, null, false, 0);
-
-		//auto trade link
-		if (this.autoHref) {
-			this.autoHref.link.textContent = this.game.diplomacy.autoTrades[this.race.name] ? "\u25B6" : "\u25A0";
-			dojo.style(this.autoHref.link, "display", this.game.opts.enableQoL ? "" : "none");
-		}
 
 		// Update tradeHalfHref Link
 		var tradeHalf = Math.floor(tradeMax / 2);
@@ -2128,6 +2111,15 @@ dojo.declare("com.nuclearunicorn.game.ui.tab.Diplomacy", com.nuclearunicorn.game
 			tradeBtn.render(rightColumn);	//TODO: attach it to the panel and do a lot of update stuff
 			racePanel.tradeBtn = tradeBtn;
 			racePanel.race = race;
+
+			//QoL: auto caravan checkbox
+			var autoDiv = dojo.create("div", {style:{marginTop:"4px"}}, rightColumn);
+			var autoCheckbox = dojo.create("input", {type:"checkbox", id:"autoTrade_"+race.name, checked: !!this.game.diplomacy.autoTrades[race.name]}, autoDiv);
+			dojo.create("label", {for:"autoTrade_"+race.name, innerHTML: " " + $I("trade.autoCaravan")}, autoDiv);
+			dojo.connect(autoCheckbox, "onclick", this, function(){
+				this.game.diplomacy.autoTrades[race.name] = autoCheckbox.checked;
+			});
+			racePanel.autoTradeCheckbox = autoCheckbox;
 			racePanel.collapse(race.collapsed);
 
 			//----------------------------------------------------------
@@ -2216,6 +2208,10 @@ dojo.declare("com.nuclearunicorn.game.ui.tab.Diplomacy", com.nuclearunicorn.game
 
 		for (var i = 0; i < this.racePanels.length; i++){
 			this.racePanels[i].update();
+			if (this.racePanels[i].autoTradeCheckbox) {
+				this.racePanels[i].autoTradeCheckbox.parentNode.style.display = this.game.opts.enableQoL ? "" : "none";
+				this.racePanels[i].autoTradeCheckbox.checked = !!this.game.diplomacy.autoTrades[this.racePanels[i].race.name];
+			}
 		}
 
 		if (this.exploreBtn){
