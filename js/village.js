@@ -428,9 +428,9 @@ dojo.declare("classes.managers.VillageManager", com.nuclearunicorn.core.TabManag
 			var brewery = this.game.bld.get("brewery");
 			if (brewery && brewery.on < brewery.val) {
 				brewery.on = brewery.val;
-				this.game.ui.render();
 			}
-			if (!this.game.calendar.festivalDays) {
+			//only start a new festival if none is currently running
+			if (!(this.game.calendar.festivalDays > 0)) {
 				var prices = [
 					{ name: "manpower", val: 1500 },
 					{ name: "culture", val: 5000 },

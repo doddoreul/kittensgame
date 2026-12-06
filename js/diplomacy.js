@@ -613,8 +613,8 @@ dojo.declare("classes.managers.DiplomacyManager", null, {
 		if (this.game.opts.enableQoL && !this.game.isPaused && !this.game.isReadOnly()) {
 			for (var ai = 0; ai < this.races.length; ai++) {
 				var autoRace = this.races[ai];
-				if (autoRace.unlocked && this.autoTrades[autoRace.name] && this.hasMultipleResources(autoRace, 5)) {
-					this.tradeMultiple(autoRace, 5);
+				if (autoRace.unlocked && this.autoTrades[autoRace.name] && this.hasMultipleResources(autoRace, 20)) {
+					this.tradeMultiple(autoRace, 20);
 				}
 			}
 		}
