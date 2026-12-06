@@ -1987,6 +1987,7 @@
     "ui.favorite": "Favorite",
     "village.autoFestival": "Auto festival",
     "trade.autoCaravan": "Auto caravan",
+    "trade.autoEmbassy": "Auto embassy purchase",
     "ui.option.hodl.tip": "Use dynamic b-coin value",
     "ui.option.qol": "Quality of Life improvements",
     "ui.option.qol.tip": "Enable/disable bundled QoL enhancements",

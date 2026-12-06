@@ -14,6 +14,7 @@ dojo.declare("classes.managers.DiplomacyManager", null, {
 
 	nonRandomTrades: 0, //Way to prevent using the undo feature to exploit RNG
 	autoTrades: {},
+	autoEmbassies: {},
 	nonRandomResetDays: 0, //nonRandomTrades will get reset to 0 after enough game-days have passed
 
 	races: [{
@@ -421,7 +422,8 @@ dojo.declare("classes.managers.DiplomacyManager", null, {
 			races: this.game.bld.filterMetadata(this.races, [
 				"name", "embassyLevel", "unlocked", "collapsed", "energy", "duration", "pinned"
 			]),
-			autoTrades: this.autoTrades
+			autoTrades: this.autoTrades,
+			autoEmbassies: this.autoEmbassies
 		};
 		if (this.get("leviathans").autoPinned) {
 			saveData.diplomacy.autoPinLeviathans = true;
@@ -433,6 +435,7 @@ dojo.declare("classes.managers.DiplomacyManager", null, {
 			this.game.bld.loadMetadata(this.races, saveData.diplomacy.races, "races");
 			this.get("leviathans").autoPinned = saveData.diplomacy.autoPinLeviathans || false;
 			this.autoTrades = saveData.diplomacy.autoTrades || {};
+			this.autoEmbassies = saveData.diplomacy.autoEmbassies || {};
 		}
 		this.nonRandomTrades = 0; //Don't preserve this in the save-state (has very little meaningful gameplay value)
 		this.nonRandomResetDays = 0;
@@ -2146,6 +2149,15 @@ dojo.declare("com.nuclearunicorn.game.ui.tab.Diplomacy", com.nuclearunicorn.game
 			}, race, autoCheckbox));
 			racePanel.autoTradeCheckbox = autoCheckbox;
 
+			//QoL: auto embassy checkbox
+			var autoEmbDiv = dojo.create("div", {style:{marginTop:"4px"}}, rightColumn);
+			var autoEmbCheckbox = dojo.create("input", {type:"checkbox", id:"autoEmbassy_"+race.name, checked: !!this.game.diplomacy.autoEmbassies[race.name]}, autoEmbDiv);
+			dojo.create("label", {for:"autoEmbassy_"+race.name, innerHTML: " " + $I("trade.autoEmbassy")}, autoEmbDiv);
+			dojo.connect(autoEmbCheckbox, "onclick", this, dojo.partial(function(r, checkbox){
+				this.game.diplomacy.autoEmbassies[r.name] = checkbox.checked;
+			}, race, autoEmbCheckbox));
+			racePanel.autoEmbassyCheckbox = autoEmbCheckbox;
+
 			if (racePanel.buyBcoin && racePanel.sellBcoin) {
 				var tradePanel = dojo.create("div", {className:"crypto-trade" /*, style:{display:"none"}*/ }, null);
 				dojo.place(tradePanel, rightColumn, "last");
@@ -2207,10 +2219,23 @@ dojo.declare("com.nuclearunicorn.game.ui.tab.Diplomacy", com.nuclearunicorn.game
 		}
 
 		for (var i = 0; i < this.racePanels.length; i++){
-			this.racePanels[i].update();
-			if (this.racePanels[i].autoTradeCheckbox) {
-				this.racePanels[i].autoTradeCheckbox.parentNode.style.display = this.game.opts.enableQoL ? "" : "none";
-				this.racePanels[i].autoTradeCheckbox.checked = !!this.game.diplomacy.autoTrades[this.racePanels[i].race.name];
+			var rp = this.racePanels[i];
+			rp.update();
+			if (rp.autoTradeCheckbox) {
+				rp.autoTradeCheckbox.parentNode.style.display = this.game.opts.enableQoL ? "" : "none";
+				rp.autoTradeCheckbox.checked = !!this.game.diplomacy.autoTrades[rp.race.name];
+			}
+			if (rp.autoEmbassyCheckbox) {
+				rp.autoEmbassyCheckbox.parentNode.style.display = this.game.opts.enableQoL ? "" : "none";
+				rp.autoEmbassyCheckbox.checked = !!this.game.diplomacy.autoEmbassies[rp.race.name];
+			}
+			//QoL: buy one embassy when enabled and affordable
+			if (this.game.opts.enableQoL && !this.game.isPaused && !this.game.isReadOnly()
+				&& rp.race && this.game.diplomacy.autoEmbassies[rp.race.name] && rp.embassyButton) {
+				var em = rp.embassyButton;
+				if (em.model && em.controller && typeof(em.controller.hasResources) === "function" && em.controller.hasResources(em.model)) {
+					em.controller.buyItem(em.model);
+				}
 			}
 		}
 
