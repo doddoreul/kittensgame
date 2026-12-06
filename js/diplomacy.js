@@ -2111,15 +2111,6 @@ dojo.declare("com.nuclearunicorn.game.ui.tab.Diplomacy", com.nuclearunicorn.game
 			tradeBtn.render(rightColumn);	//TODO: attach it to the panel and do a lot of update stuff
 			racePanel.tradeBtn = tradeBtn;
 			racePanel.race = race;
-
-			//QoL: auto caravan checkbox
-			var autoDiv = dojo.create("div", {style:{marginTop:"4px"}}, rightColumn);
-			var autoCheckbox = dojo.create("input", {type:"checkbox", id:"autoTrade_"+race.name, checked: !!this.game.diplomacy.autoTrades[race.name]}, autoDiv);
-			dojo.create("label", {for:"autoTrade_"+race.name, innerHTML: " " + $I("trade.autoCaravan")}, autoDiv);
-			dojo.connect(autoCheckbox, "onclick", this, function(){
-				this.game.diplomacy.autoTrades[race.name] = autoCheckbox.checked;
-			});
-			racePanel.autoTradeCheckbox = autoCheckbox;
 			racePanel.collapse(race.collapsed);
 
 			//----------------------------------------------------------
@@ -2145,6 +2136,15 @@ dojo.declare("com.nuclearunicorn.game.ui.tab.Diplomacy", com.nuclearunicorn.game
 					racePanel.autoPinnedButton = autoPinnedButton;
 					autoPinnedButton.render(rightColumn);
 			}
+
+			//QoL: auto caravan checkbox (under embassy button)
+			var autoDiv = dojo.create("div", {style:{marginTop:"4px"}}, rightColumn);
+			var autoCheckbox = dojo.create("input", {type:"checkbox", id:"autoTrade_"+race.name, checked: !!this.game.diplomacy.autoTrades[race.name]}, autoDiv);
+			dojo.create("label", {for:"autoTrade_"+race.name, innerHTML: " " + $I("trade.autoCaravan")}, autoDiv);
+			dojo.connect(autoCheckbox, "onclick", this, dojo.partial(function(r, checkbox){
+				this.game.diplomacy.autoTrades[r.name] = checkbox.checked;
+			}, race, autoCheckbox));
+			racePanel.autoTradeCheckbox = autoCheckbox;
 
 			if (racePanel.buyBcoin && racePanel.sellBcoin) {
 				var tradePanel = dojo.create("div", {className:"crypto-trade" /*, style:{display:"none"}*/ }, null);
