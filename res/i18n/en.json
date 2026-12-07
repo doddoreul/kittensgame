@@ -1749,7 +1749,7 @@
     "techs.panel.label": "Techs",
 
     "time.AccelerateTimeBtn.label": "Tempus Fugit",
-    "time.autoTempusFugit": "Auto Tempus Fugit (>=3000)",
+    "time.autoTempusFugit": "Auto Tempus Fugit (>=500)",
     "time.AccelerateTimeBtn.desc": "Accelerate and slow time at your whim (+50% speed up)",
     "time.AccelerateTimeBtn.tooltip.normal": "Normal time flow",
     "time.AccelerateTimeBtn.tooltip.accelerated": "Accelerated time flow",
@@ -2313,6 +2313,7 @@
     "workshop.upgradePanel.label": "Upgrades",
     "workshop.all.upgrades.unlocked": "All upgrades are unlocked!",
     "workshop.toggleResearched.label": "Hide researched upgrades",
+    "religion.toggleResearched.label": "Hide researched upgrades",
     "workshop.transportSuperposition.label": "Transport Superposition",
     "workshop.transportSuperposition.desc": "Spaceport trade volume is increased by another 50%",
     "workshop.transportSuperposition.flavor": "Warning: may cause paradoxes",

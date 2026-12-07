@@ -8,6 +8,7 @@ dojo.declare("classes.managers.ReligionManager", com.nuclearunicorn.core.TabMana
 
 	//your TT level!
 	transcendenceTier: 0,
+	hideResearched: false,
 
 	//an amount of faith temporarily moved to a praised pool (aka worship)
 	faith: 0,
@@ -115,7 +116,8 @@ dojo.declare("classes.managers.ReligionManager", com.nuclearunicorn.core.TabMana
 			zu: this.filterMetadata(this.zigguratUpgrades, ["name", "val", "on", "unlocked"]),
 			ru: this.filterMetadata(this.religionUpgrades, ["name", "val", "on"]),
 			tu: this.filterMetadata(this.transcendenceUpgrades, ["name", "val", "on", "unlocked"]),
-			pact: this.filterMetadata(this.pactsManager.pacts, ["name", "val", "on", "unlocked"])
+			pact: this.filterMetadata(this.pactsManager.pacts, ["name", "val", "on", "unlocked"]),
+			hideResearched: this.hideResearched
 
 		};
 	},
@@ -133,6 +135,7 @@ dojo.declare("classes.managers.ReligionManager", com.nuclearunicorn.core.TabMana
 		this.faithRatio = _data.faithRatio || 0;
 		this.transcendenceTier = _data.transcendenceTier || 0;
 		this.activeHolyGenocide = _data.activeHolyGenocide || 0;
+		this.hideResearched = _data.hideResearched || false;
 		this.pactsManager.necrocornDeficit = saveData.religion.necrocornDeficit || 0;
 
 		// Read old save
@@ -3140,6 +3143,15 @@ dojo.declare("com.nuclearunicorn.game.ui.tab.ReligionTab", com.nuclearunicorn.ga
 			var faithCount = dojo.create("span", { style: { display: "inline-block", marginBottom: "10px"}}, content);
 			this.faithCount = faithCount;
 
+			//QoL: hide researched upgrades checkbox (plain block, never overlaps the buttons)
+			var hideDiv = dojo.create("div", {style: {clear: "both", textAlign: "right", marginBottom: "8px"}}, content);
+			var hideCheckbox = dojo.create("input", {id: "religionToggleResearched", type: "checkbox", checked: this.game.religion.hideResearched}, hideDiv);
+			dojo.create("label", {innerHTML: $I("religion.toggleResearched.label"), htmlFor: "religionToggleResearched"}, hideDiv);
+			dojo.connect(hideCheckbox, "onclick", this, function(){
+				this.game.religion.hideResearched = !this.game.religion.hideResearched;
+				this.update();
+			});
+
 			this.praiseBtn = new com.nuclearunicorn.game.ui.ButtonModern({
 				name: $I("religion.praiseBtn.label"),
 				description: $I("religion.praiseBtn.desc"),
@@ -3259,7 +3271,15 @@ dojo.declare("com.nuclearunicorn.game.ui.tab.ReligionTab", com.nuclearunicorn.ga
 				this.faithCount.innerHTML += ( " (+" + this.game.getDisplayValueExt(100 * bonus) + "% " + $I("religion.faithCount.bonus") + ")" );
 			}
 
-			dojo.forEach(this.rUpgradeButtons,  function(e, i){ e.update(); });	
+			dojo.forEach(this.rUpgradeButtons,  function(e, i){
+				e.update();
+				//QoL: hide researched upgrades
+				var upgr = e.model && e.model.metadata;
+				if (upgr && e.domNode) {
+					var hide = this.game.religion.hideResearched && upgr.val > 0;
+					dojo.style(e.domNode, "display", hide ? "none" : "");
+				}
+			}, this);
 		}
 		var hasCT = this.game.science.get("cryptotheology").researched && this.game.religion.transcendenceTier > 0;
 		this.ctPanel.setVisible(hasCT);

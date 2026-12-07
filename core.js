@@ -871,17 +871,20 @@ var ButtonController = dojo.declare("com.nuclearunicorn.game.ui.ButtonController
 				reason: "not-enabled"
 			};
 		}
-		//Whitelist (favorites) guard: if any favorite exists, only favorites can be bought
-		var buyFavKey = (typeof(this.getFavoriteKey) === "function") ? this.getFavoriteKey(model) : (model.name || null);
-		var hasFavs = (typeof(this.game.hasFavorites) === "function") ? this.game.hasFavorites() :
-			(this.game.bld && typeof(this.game.bld.hasFavorites) === "function" ? this.game.bld.hasFavorites() : false);
-		var isFav = (typeof(this.game.isFavorite) === "function") ? this.game.isFavorite(buyFavKey) :
-			(this.game.bld && typeof(this.game.bld.isFavorite) === "function" ? this.game.bld.isFavorite(buyFavKey) : false);
-		if (buyFavKey && hasFavs && !isFav) {
-			return {
-				itemBought: false,
-				reason: "not-enabled"
-			};
+		//Whitelist (favorites) guard: only building/upgrade controllers take part.
+		//Plain action buttons (praise, explore, hunt, jobs...) must never be blocked.
+		if (typeof(this.getFavoriteKey) === "function") {
+			var buyFavKey = this.getFavoriteKey(model);
+			var hasFavs = (typeof(this.game.hasFavorites) === "function") ? this.game.hasFavorites() :
+				(this.game.bld && typeof(this.game.bld.hasFavorites) === "function" ? this.game.bld.hasFavorites() : false);
+			var isFav = (typeof(this.game.isFavorite) === "function") ? this.game.isFavorite(buyFavKey) :
+				(this.game.bld && typeof(this.game.bld.isFavorite) === "function" ? this.game.bld.isFavorite(buyFavKey) : false);
+			if (buyFavKey && hasFavs && !isFav) {
+				return {
+					itemBought: false,
+					reason: "not-enabled"
+				};
+			}
 		}
 		//Else, we meet all requirements to buy this item:
 		if (!event) { event = {}; /*event is an optional parameter*/ }

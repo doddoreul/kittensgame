@@ -156,7 +156,7 @@ dojo.declare("classes.managers.TimeManager", com.nuclearunicorn.core.TabManager,
         //QoL: auto-start Tempus Fugit once enough flux is banked
         if (this.autoTempusFugit && !this.isAccelerated && this.game.opts.enableQoL
             && !this.game.isPaused && !this.game.isReadOnly()
-            && this.game.resPool.get("temporalFlux").value >= 3000) {
+            && this.game.resPool.get("temporalFlux").value >= 500) {
             this.isAccelerated = true;
         }
         if (this.isAccelerated && this.game.resPool.get("temporalFlux").value > 0){
