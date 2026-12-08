@@ -2708,47 +2708,81 @@ dojo.declare("classes.queue.manager", null,{
         if (!this.queueItems.length){
             return;
         }
-        var el = this.queueItems[0];
+
+        //QoL: buy every entry the queue can afford in one tick instead of one entry per tick
+        if (this.game.opts.enableQoL) {
+            var changed = false;
+            var i = 0;
+            while (i < this.queueItems.length) {
+                //true == the entry at i was consumed, so i now points at the next one
+                if (this._processQueueItemAt(i)) {
+                    changed = true;
+                } else {
+                    i++;
+                }
+            }
+            if (changed) {
+                this.game._publish("ui/update", this.game);
+            }
+            return;
+        }
+
+        if (this._processQueueItemAt(0)) {
+            this.game._publish("ui/update", this.game);
+        }
+    },
+
+    /**
+     * Tries to buy the queue entry sitting at `index`.
+     * @returns {Boolean} true if the entry was bought or dropped (consumed), false if we must wait.
+     */
+    _processQueueItemAt: function(index){
+        var el = this.queueItems[index];
         if (!el){
             console.warn("null queue item, skipping");
-            this.queueItems.shift();
-            this.game._publish("ui/update", this.game);
-            return;
+            this._dropQueueItemAt(index);
+            return true;
         }
 
         var controllerAndModel = this.getQueueElementControllerAndModel(el);
         if (!controllerAndModel || !controllerAndModel.controller || !controllerAndModel.model){
             console.error(el.name + " of " + el.type + " queing is not supported!");
-            this.queueItems.shift();
-            this.game._publish("ui/update", this.game);
-            return;
+            this._dropQueueItemAt(index);
+            return true;
         }
 
-        var result = controllerAndModel.controller.buyItem(controllerAndModel.model, { boughtByQueue: true });
+        var result;
+        try {
+            result = controllerAndModel.controller.buyItem(controllerAndModel.model, { boughtByQueue: true });
+        } catch (e) {
+            console.error("queue: unable to buy " + el.name, e);
+            return false; //leave it queued, we can retry next tick
+        }
+
         var wasItemBought = result.itemBought;
-        var resultOfBuyingItem = {reason: result.reason};
+        var reason = result.reason; //String explaining *why* we failed to buy the item
 
-        if (typeof(wasItemBought) !== "boolean" || typeof(resultOfBuyingItem) !== "object") {
-            console.error("Invalid result after attempting to buy item via queue", resultOfBuyingItem);
-            return;
+        if (typeof(wasItemBought) !== "boolean") {
+            console.error("Invalid result after attempting to buy item via queue", result);
+            return false;
         }
 
-        var reason = resultOfBuyingItem.reason; //String explaining *why* we failed to buy the item
+        //Bought it, or it can never be bought: consume it and move on
+        if (wasItemBought || this._isReasonToSkipItem(reason)) {
+            this._dropQueueItemAt(index);
+            return true;
+        }
+        return false;
+    },
 
-        //Depending on the result, do something different:
-        if (wasItemBought){
-            //Item successfully purchased!  Remove it from the queue because we did it :D
-            this.dropLastItem();
-            this.game._publish("ui/update", this.game);
-            //console.log("Successfully built " + el.name + " using the queue because " + reason);
+    //Consumes one unit of the queue entry at `index` (or the whole group when it was its last unit).
+    //Null/invalid entries are spliced out so callers looping over the queue can always make progress.
+    _dropQueueItemAt: function(index){
+        var item = this.queueItems[index];
+        if (item && item.value && item.value > 1){
+            item.value -= 1;
         } else {
-            if (this._isReasonToSkipItem(reason)) {
-                this.dropLastItem();
-                this.game._publish("ui/update", this.game);
-                //console.log("Dropped " + el.name + " from the queue because " + reason);
-            } else {
-                //console.log("Tried to build " + el.name + " using the queue, but failed because " + reason);
-            }
+            this.queueItems.splice(index, 1);
         }
     },
 

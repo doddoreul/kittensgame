@@ -684,11 +684,29 @@ test("Queue should correctly skip one-time purchases if already bought", () => {
     queue.addToQueue("liberty", "policies", "N/A");
     queue.addToQueue("tradition", "policies", "N/A");
     expect(queue.queueLength()).toBe(2);
+    //QoL queue is parallel: everything affordable/skippable goes in a single tick
+    queue.update();
+    expect(queue.queueLength()).toBe(0);
+    expect(game.resPool.get("culture").value).toBe(150);
+
+    //Without QoL the queue is sequential: one entry per tick
+    game.opts.enableQoL = false;
+    queue.addToQueue("liberty", "policies", "N/A");
+    queue.addToQueue("tradition", "policies", "N/A");
+    expect(queue.queueLength()).toBe(2);
     queue.update();
     expect(queue.queueLength()).toBe(1);
     queue.update();
     expect(queue.queueLength()).toBe(0);
     expect(game.resPool.get("culture").value).toBe(150);
+    game.opts.enableQoL = true;
+});
+
+test("QoL parallel queue drops null entries instead of spinning forever", () => {
+    let queue = game.time.queue;
+    queue.queueItems = [null];
+    queue.update(); //must terminate and remove the null entry
+    expect(queue.queueItems.length).toBe(0);
 });
 
 //--------------------------------
