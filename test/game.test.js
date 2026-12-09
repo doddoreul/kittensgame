@@ -709,6 +709,98 @@ test("QoL parallel queue drops null entries instead of spinning forever", () => 
     expect(queue.queueItems.length).toBe(0);
 });
 
+test("Favorites whitelist blocks non-favorite purchases only", () => {
+    const controller = new classes.ui.btn.BuildingBtnModernController(game);
+    const model = controller.fetchModel({ key: "field", name: "field", building: "field" });
+    const savedFavorites = game.favoriteItems;
+
+    //nothing starred -> nothing is blocked
+    game.favoriteItems = {};
+    expect(controller.favoritesGuard(model)).toBe(null);
+
+    //the starred item itself stays purchasable
+    game.favoriteItems = { field: true };
+    expect(controller.favoritesGuard(model)).toBe(null);
+
+    //any other item is rejected before a single resource moves
+    game.favoriteItems = { hut: true };
+    expect(controller.favoritesGuard(model)).toEqual({ itemBought: false, reason: "not-enabled" });
+    expect(controller.buyItem(model, null).reason).toBe("not-enabled");
+
+    //...and the button must look disabled, otherwise the click is dropped without any feedback
+    game.resPool.get("catnip").value = 1e9;
+    controller.updateEnabled(model);
+    expect(model.enabled).toBe(false);
+
+    game.favoriteItems = {};
+    controller.updateEnabled(model);
+    expect(model.enabled).toBe(true);
+
+    game.favoriteItems = savedFavorites;
+});
+
+test("QoL parallel queue buys every affordable entry in one tick", () => {
+    const queue = game.time.queue;
+    const catnip = game.resPool.get("catnip");
+    const field = game.bld.get("field");
+    const saved = {
+        val: field.val, on: field.on, unlocked: field.unlocked,
+        catnip: catnip.value, favorites: game.favoriteItems, qol: game.opts.enableQoL
+    };
+
+    game.favoriteItems = {};   //the whitelist would refuse a non-favorite building
+    field.unlocked = true;
+    catnip.value = 1e12;       //way more than any field price
+    game.opts.enableQoL = true;
+
+    queue.addToQueue("field", "buildings", "N/A");
+    queue.addToQueue("field", "buildings", "N/A"); //same name -> a group of2
+    expect(queue.queueLength()).toBe(2);
+
+    queue.update(); //one tick, both must go
+
+    expect(queue.queueLength()).toBe(0);
+
+    field.val = saved.val;
+    field.on = saved.on;
+    field.unlocked = saved.unlocked;
+    catnip.value = saved.catnip;
+    game.favoriteItems = saved.favorites;
+    game.opts.enableQoL = saved.qol;
+});
+
+test("QoL auto trade: one batch per game day, and it leaves the undo slot alone", () => {
+    const dip = game.diplomacy;
+    const race = dip.get("lizards");
+    race.unlocked = true;
+    dip.autoTrades.lizards = true;
+    game.opts.enableQoL = true;
+
+    game.resPool.get("gold").value = 1e9;
+    game.resPool.get("manpower").value = 1e9;
+    game.resPool.get(race.buys[0].name).value = 1e9;
+
+    const marker = { sentinel: true };
+    game.undoChange = marker;
+
+    const before = game.resPool.get("manpower").value;
+    dip.update();
+    expect(before - game.resPool.get("manpower").value).toBeGreaterThan(0); //one batch went out
+    expect(dip.autoTradeCooldown).toBe(game.calendar.ticksPerDay);
+    expect(game.undoChange).toBe(marker); //the automation did not steal the undo slot
+
+    const afterFirst = game.resPool.get("manpower").value;
+    dip.update();
+    expect(game.resPool.get("manpower").value).toBe(afterFirst); //cooldown blocks the second batch
+});
+
+test("Legacy bldData favorites are migrated into game.favorites", () => {
+    game.favoriteItems = {};
+    game.bld.load({ bldData: { favoriteBuildings: ["hut"] }, buildings: [] });
+    expect(game.hasFavorites()).toBe(true);
+    expect(game.isFavorite("hut")).toBe(true);
+});
+
 //--------------------------------
 //      Spaceport test
 //--------------------------------

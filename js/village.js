@@ -423,31 +423,41 @@ dojo.declare("classes.managers.VillageManager", com.nuclearunicorn.core.TabManag
 		return kittensPerTick;
 	},
 	update: function(){
-		//QoL: auto festival + enable all breweries when resources are available
-		if (this.autoFestival && this.game.opts.enableQoL && !this.game.isPaused && !this.game.isReadOnly()) {
-			var brewery = this.game.bld.get("brewery");
-			if (brewery && brewery.on < brewery.val) {
-				brewery.on = brewery.val;
-			}
-			//only start a new festival if none is currently running
-			if (!(this.game.calendar.festivalDays > 0)) {
-				var prices = [
-					{ name: "manpower", val: 1500 },
-					{ name: "culture", val: 5000 },
-					{ name: "parchment", val: 2500 }
-				];
-				var canAfford = true;
-				for (var pi = 0; pi < prices.length; pi++) {
-					var pres = this.game.resPool.get(prices[pi].name);
-					if (pres && pres.value < prices[pi].val) { canAfford = false; break; }
+		//QoL: auto festival + enable all breweries when resources are available.
+		//`catchUpRemaining` stays > 0 between two replay slices: no festival may be bought
+		//with resources the player never saw accumulate.
+		if (this.autoFestival && this.game.opts.enableQoL && !this.game.isPaused && !this.game.isReadOnly()
+			&& this.game.calendar.day >= 0 && !this.game.catchUpRemaining) {
+			this.game.console.silent = true;
+			try {
+				var brewery = this.game.bld.get("brewery");
+				if (brewery && brewery.on < brewery.val) {
+					brewery.on = brewery.val;
+					//writing .on directly skips brewery.calculateEffects(): ask for a real recalculation,
+					//otherwise the festival bonus and the catnip/spice drain never apply
+					this.game.upgrade({ buildings: ["brewery"] });
 				}
-				if (canAfford) {
+				//only start a new festival if none is currently running
+				if (!(this.game.calendar.festivalDays > 0)) {
+					var prices = [
+						{ name: "manpower", val: 1500 },
+						{ name: "culture", val: 5000 },
+						{ name: "parchment", val: 2500 }
+					];
+					var canAfford = true;
 					for (var pi = 0; pi < prices.length; pi++) {
 						var pres = this.game.resPool.get(prices[pi].name);
-						if (pres) { pres.value -= prices[pi].val; }
+						//a locked resource refuses a negative addRes, so paying would silently fail
+						if (!pres || pres.isLocked || pres.value < prices[pi].val) { canAfford = false; break; }
 					}
-					this.holdFestival(1);
+					if (canAfford) {
+						//same payment path as every other purchase (clamping + resource events)
+						this.game.resPool.payPrices(prices);
+						this.holdFestival(1);
+					}
 				}
+			} finally {
+				this.game.console.silent = false;
 			}
 		}
 

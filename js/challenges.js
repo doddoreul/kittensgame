@@ -881,6 +881,8 @@ dojo.declare("classes.ui.ChallengeBtnController", com.nuclearunicorn.game.ui.Bui
 	},
 
 	buyItem: function(model, event) {
+		//Deliberately not covered by the favorites whitelist: this is a free mode toggle,
+		//not a purchase, and blocking it would stop the player from starting a run at all.
 		this.togglePending(model);
 		return {
 			itemBought: true,

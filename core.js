@@ -532,6 +532,11 @@ dojo.declare("com.nuclearunicorn.game.log.Console", null, {
 	 * Prints message in the console. Returns a DOM node for the last created message
 	 */
 	msg : function(message, type, tag, noBullet) {
+		//QoL automations log every action; with a batch per game day that would push the
+		//player's own messages out of the 40 line log. Set while an automation runs.
+		if (this.silent) {
+			return;
+		}
 		 if (tag && this.filters[tag]){
             var filter = this.filters[tag];
 
@@ -871,19 +876,12 @@ var ButtonController = dojo.declare("com.nuclearunicorn.game.ui.ButtonController
 				reason: "not-enabled"
 			};
 		}
-		//Whitelist (favorites) guard: only building/upgrade controllers take part.
-		//Plain action buttons (praise, explore, hunt, jobs...) must never be blocked.
-		if (typeof(this.getFavoriteKey) === "function") {
-			var buyFavKey = this.getFavoriteKey(model);
-			var hasFavs = (typeof(this.game.hasFavorites) === "function") ? this.game.hasFavorites() :
-				(this.game.bld && typeof(this.game.bld.hasFavorites) === "function" ? this.game.bld.hasFavorites() : false);
-			var isFav = (typeof(this.game.isFavorite) === "function") ? this.game.isFavorite(buyFavKey) :
-				(this.game.bld && typeof(this.game.bld.isFavorite) === "function" ? this.game.bld.isFavorite(buyFavKey) : false);
-			if (buyFavKey && hasFavs && !isFav) {
-				return {
-					itemBought: false,
-					reason: "not-enabled"
-				};
+		//Whitelist (favorites) guard: only controllers that define favoritesGuard take part.
+		//Plain action buttons (praise, explore, hunt, jobs...) have no such method, so they are never blocked.
+		if (typeof(this.favoritesGuard) === "function") {
+			var guardResult = this.favoritesGuard(model);
+			if (guardResult) {
+				return guardResult;
 			}
 		}
 		//Else, we meet all requirements to buy this item:
@@ -1810,8 +1808,7 @@ var BuildingBtnController = dojo.declare("com.nuclearunicorn.game.ui.BuildingBtn
 		var favKey = this.getFavoriteKey(model);
 		if (favKey) {
 			var self = this;
-			var isFav = (typeof(this.game.isFavorite) === "function") ? this.game.isFavorite(favKey) :
-				(this.game.bld && typeof(this.game.bld.isFavorite) === "function" ? this.game.bld.isFavorite(favKey) : false);
+			var isFav = typeof(this.game.isFavorite) === "function" && this.game.isFavorite(favKey);
 			model.favoriteLink = {
 				title: isFav ? "\u2605" : "\u2606",
 				tooltip: $I("ui.favorite"),
@@ -2050,12 +2047,22 @@ var BuildingBtnController = dojo.declare("com.nuclearunicorn.game.ui.BuildingBtn
 
 	handleFavoriteClick: function(model, favKey) {
 		if (!favKey) { favKey = this.getFavoriteKey(model); }
-		if (typeof(this.game.toggleFavorite) === "function") {
-			this.game.toggleFavorite(favKey);
-		} else if (this.game.bld && typeof(this.game.bld.toggleFavorite) === "function") {
-			this.game.bld.toggleFavorite(favKey);
+		//an item without a stable id cannot be favourited -- never store a null key,
+		//it would make hasFavorites() true and block every keyed item at once
+		if (!favKey || typeof(this.game.toggleFavorite) !== "function") {
+			return;
 		}
+		this.game.toggleFavorite(favKey);
 		this.game.ui.render();
+	},
+
+	//The whitelist has to be visible: buyItem drops the click silently, so without this the
+	//button keeps model.enabled = true, looks clickable and nothing ever happens.
+	updateEnabled: function(model){
+		this.inherited(arguments);
+		if (typeof(this.favoritesGuard) === "function" && this.favoritesGuard(model)) {
+			model.enabled = false;
+		}
 	},
 
 	getFavoriteKey: function(model) {
@@ -2063,7 +2070,29 @@ var BuildingBtnController = dojo.declare("com.nuclearunicorn.game.ui.BuildingBtn
 		if (model.options && model.options.building) { return model.options.building; }
 		if (model.options && model.options.id) { return model.options.id; }
 		if (model.options && model.options.key) { return model.options.key; }
-		return model.name;
+		//embassies carry the race, not a name: their metadata has no `name` at all
+		if (model.options && model.options.race && model.options.race.name) { return model.options.race.name; }
+		//no stable id: this item simply cannot be favourited (never fall back to a display
+		//label, it is localized and, for stackable buttons, full of HTML)
+		return null;
+	},
+
+	/**
+	 * Whitelist (favorites): once the player starred at least one item, nothing else can be bought.
+	 * Lives here so both buyItem overrides (stackable & non-stackable) can call it -- the base
+	 * ButtonController.buyItem is never reached by building-family controllers.
+	 * @returns {Object|null} a buyItem failure object, or null when the purchase may proceed.
+	 */
+	favoritesGuard: function(model) {
+		if (!model || !this.game || typeof(this.getFavoriteKey) !== "function" ||
+			typeof(this.game.hasFavorites) !== "function" || !this.game.hasFavorites()) {
+			return null;
+		}
+		var key = this.getFavoriteKey(model);
+		if (!key || typeof(this.game.isFavorite) !== "function") {
+			return null;
+		}
+		return this.game.isFavorite(key) ? null : { itemBought: false, reason: "not-enabled" };
 	}
 });
 
@@ -2319,6 +2348,12 @@ dojo.declare("com.nuclearunicorn.game.ui.BuildingStackableBtnController", Buildi
 			buyType = "all";
 		}
 
+		//Whitelist (favorites)
+		var favoritesGuardResult = this.favoritesGuard(model);
+		if (favoritesGuardResult) {
+			return favoritesGuardResult;
+		}
+
 		var isInDevMode = this.game.devMode;
 		if (!this.hasResources(model) && !isInDevMode) {
 			return {
@@ -2553,6 +2588,11 @@ dojo.declare("com.nuclearunicorn.game.ui.BuildingNotStackableBtnController", Bui
 				itemBought: false,
 				reason: "read-only"
 			};
+		}
+		//Whitelist (favorites)
+		var favoritesGuardResult = this.favoritesGuard(model);
+		if (favoritesGuardResult) {
+			return favoritesGuardResult;
 		}
 		var isInDevMode = this.game.devMode;
 		if (model.metadata.researched && !isInDevMode) {

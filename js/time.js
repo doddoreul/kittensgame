@@ -155,7 +155,7 @@ dojo.declare("classes.managers.TimeManager", com.nuclearunicorn.core.TabManager,
     update: function(){
         //QoL: auto-start Tempus Fugit once enough flux is banked
         if (this.autoTempusFugit && !this.isAccelerated && this.game.opts.enableQoL
-            && !this.game.isPaused && !this.game.isReadOnly()
+            && !this.game.isPaused && !this.game.isReadOnly() && !this.game.catchUpRemaining
             && this.game.resPool.get("temporalFlux").value >= 500) {
             this.isAccelerated = true;
         }
@@ -2712,17 +2712,28 @@ dojo.declare("classes.queue.manager", null,{
         //QoL: buy every entry the queue can afford in one tick instead of one entry per tick
         if (this.game.opts.enableQoL) {
             var changed = false;
-            var i = 0;
-            while (i < this.queueItems.length) {
-                //true == the entry at i was consumed, so i now points at the next one
-                if (this._processQueueItemAt(i)) {
-                    changed = true;
-                } else {
-                    i++;
+            //each purchase asks for a full UI rebuild: batch them into a single one
+            this.game.renderDeferred = true;
+            this.game.renderPending = false;
+            try {
+                var i = 0;
+                while (i < this.queueItems.length) {
+                    //true == the entry at i was consumed, so i now points at the next one
+                    if (this._processQueueItemAt(i)) {
+                        changed = true;
+                    } else {
+                        i++;
+                    }
                 }
+            } finally {
+                this.game.renderDeferred = false;
             }
             if (changed) {
                 this.game._publish("ui/update", this.game);
+            }
+            if (this.game.renderPending) {
+                this.game.renderPending = false;
+                this.game.render();
             }
             return;
         }

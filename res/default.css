@@ -95,6 +95,9 @@ img.loader {
     overflow: auto;
     overflow-x: hidden;
     width: 1300px;
+    /* never wider than the viewport: the fixed 1300px used to push a horizontal
+       scrollbar on the whole page between ~1180 and 1300px wide windows */
+    max-width: 100%;
     border-radius: var(--radius-lg);
 }
 
@@ -1251,11 +1254,6 @@ progress[value]::-webkit-progress-value {
     height: 8px;
 }
 
-::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-}
-
 ::-webkit-scrollbar-button {
     width: 0px;
     height: 0px;
@@ -2306,7 +2304,10 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
    (or !important where a theme already uses it) to win the cascade.
    ========================================================================== */
 
-@media screen and (max-width: 1179px) {
+   /* The desktop columns need ~1260px (25% left + 630px middle + 280px right +
+      padding). Below that the fixed layout overflows and #gamePageContainer,
+      which is capped at 100% width, would clip the right column. */
+@media screen and (max-width: 1263px) {
     /* the desktop build scrolls inside fixed panes, so the page itself must scroll here */
     html { overflow-y: auto; }
     body { height: auto; min-height: 100vh; overflow-y: visible; }

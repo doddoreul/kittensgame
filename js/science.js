@@ -2512,6 +2512,11 @@ dojo.declare("classes.ui.PolicyBtnController", com.nuclearunicorn.game.ui.Buildi
 		return { reason: "blocked" };
 	},
 	buyItem: function(model, event) {
+		//Whitelist (favorites) -- this override never reaches the base buyItem
+		var favoritesGuardResult = this.favoritesGuard(model);
+		if (favoritesGuardResult) {
+			return favoritesGuardResult;
+		}
 		var isInDevMode = this.game.devMode;
 		if (model.metadata.researched && !isInDevMode) {
 			return {

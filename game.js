@@ -602,28 +602,6 @@ var Server = dojo.declare("classes.game.Server", null, {
 		});
 	},
 
-	isFavorite: function(name){
-		if (!this.favoriteItems) { this.favoriteItems = {}; }
-		return !!this.favoriteItems[name];
-	},
-
-	toggleFavorite: function(name){
-		if (!this.favoriteItems) { this.favoriteItems = {}; }
-		if (this.favoriteItems[name]) {
-			delete this.favoriteItems[name];
-		} else {
-			this.favoriteItems[name] = true;
-		}
-	},
-
-	hasFavorites: function(){
-		if (!this.favoriteItems) { this.favoriteItems = {}; }
-		for (var k in this.favoriteItems) {
-			if (this.favoriteItems[k]) { return true; }
-		}
-		return false;
-	},
-
 	/** @param {SaveData} saveData */
 	save: function(saveData) {
 		saveData.server = {
@@ -2834,6 +2812,7 @@ var GamePage = dojo.declare("com.nuclearunicorn.game.ui.GamePage", null, {
 			notation: "si",
 			batchSize: 10
 		};
+		this.favoriteItems = {};
 
 		this.resPool.resetState();
 		this.village.resetState();
@@ -2899,6 +2878,33 @@ var GamePage = dojo.declare("com.nuclearunicorn.game.ui.GamePage", null, {
 		return (value == undefined)
 			? undefined
 			: value;
+	},
+
+	/**
+	 * Favorites (QoL whitelist). Kept on the game page: the UI and the buyItem guards
+	 * both read them through `game`, and they are part of saveData.game.favorites.
+	 */
+	isFavorite: function(name){
+		if (!this.favoriteItems) { this.favoriteItems = {}; }
+		return !!this.favoriteItems[name];
+	},
+
+	toggleFavorite: function(name){
+		if (!name) { return; }
+		if (!this.favoriteItems) { this.favoriteItems = {}; }
+		if (this.favoriteItems[name]) {
+			delete this.favoriteItems[name];
+		} else {
+			this.favoriteItems[name] = true;
+		}
+	},
+
+	hasFavorites: function(){
+		if (!this.favoriteItems) { this.favoriteItems = {}; }
+		for (var k in this.favoriteItems) {
+			if (this.favoriteItems[k]) { return true; }
+		}
+		return false;
 	},
 
 	/**
@@ -3198,8 +3204,10 @@ var GamePage = dojo.declare("com.nuclearunicorn.game.ui.GamePage", null, {
 				this.opts.hodl = false;
 			}
 
-			this.favoriteItems = {};
+			//Only overwrite when the save carries the new field: older saves keep whatever
+			//BuildingsManager.load() migrated from bldData.favoriteBuildings.
 			if (data.favorites) {
+				this.favoriteItems = {};
 				for (var fi = 0; fi < data.favorites.length; fi++) {
 					this.favoriteItems[data.favorites[fi]] = true;
 				}
@@ -3642,6 +3650,13 @@ var GamePage = dojo.declare("com.nuclearunicorn.game.ui.GamePage", null, {
         if (!this.ui){
             throw "Unable to render game state, no UI manager";
         }
+
+		//Batching: while the parallel queue buys several items in a row, each purchase asks for a
+		//full rebuild. Collapse them into one rebuild at the end of the batch instead.
+		if (this.renderDeferred) {
+			this.renderPending = true;
+			return;
+		}
 
         this.ui.render();
 

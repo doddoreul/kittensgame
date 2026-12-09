@@ -15,6 +15,12 @@ dojo.declare("classes.managers.DiplomacyManager", null, {
 	nonRandomTrades: 0, //Way to prevent using the undo feature to exploit RNG
 	autoTrades: {},
 	autoEmbassies: {},
+	//one batch per in-game day instead of one per tick
+	autoTradeCooldown: 0,
+	autoEmbassyCooldown: 0,
+	//set while an automation acts: it must neither overwrite the player's undo entry
+	//nor flood the 40 line log with its own messages
+	autoAction: false,
 	nonRandomResetDays: 0, //nonRandomTrades will get reset to 0 after enough game-days have passed
 
 	races: [{
@@ -609,13 +615,41 @@ dojo.declare("classes.managers.DiplomacyManager", null, {
 		}
 		this.checkQueueEmbassyUnlockCondition();
 
-		//QoL: auto trade 5 caravans per race when enabled and affordable
-		if (this.game.opts.enableQoL && !this.game.isPaused && !this.game.isReadOnly()) {
-			for (var ai = 0; ai < this.races.length; ai++) {
-				var autoRace = this.races[ai];
-				if (autoRace.unlocked && this.autoTrades[autoRace.name] && this.hasMultipleResources(autoRace, 20)) {
-					this.tradeMultiple(autoRace, 20);
+		//QoL: auto trade and auto embassy, one batch per in-game day instead of one per tick.
+		//Cooldowns only reset once something was actually bought, so a short spell never
+		//locks the automation out for a whole day.
+		if (this.autoTradeCooldown > 0) { this.autoTradeCooldown--; }
+		if (this.autoEmbassyCooldown > 0) { this.autoEmbassyCooldown--; }
+
+		//`catchUpRemaining` stays > 0 between two replay slices: automations must not drain
+		//resources during a 24h catch-up the player never got to see.
+		if (this.game.opts.enableQoL && !this.game.isPaused && !this.game.isReadOnly()
+			&& this.game.calendar.day >= 0 && !this.game.catchUpRemaining) {
+			this.autoAction = true;
+			this.game.console.silent = true;
+			try {
+				if (!this.autoTradeCooldown) {
+					var traded = false;
+					for (var ai = 0; ai < this.races.length; ai++) {
+						var autoRace = this.races[ai];
+						if (autoRace.unlocked && this.autoTrades[autoRace.name] && this.hasMultipleResources(autoRace, 20)) {
+							this.tradeMultiple(autoRace, 20);
+							traded = true;
+						}
+					}
+					if (traded) { this.autoTradeCooldown = this.game.calendar.ticksPerDay; }
 				}
+
+				if (!this.autoEmbassyCooldown) {
+					var embassyBought = false;
+					for (var ei = 0; ei < this.races.length; ei++) {
+						if (this.buyEmbassyAutomatically(this.races[ei])) { embassyBought = true; }
+					}
+					if (embassyBought) { this.autoEmbassyCooldown = this.game.calendar.ticksPerDay; }
+				}
+			} finally {
+				this.autoAction = false;
+				this.game.console.silent = false;
 			}
 		}
 
@@ -993,16 +1027,18 @@ dojo.declare("classes.managers.DiplomacyManager", null, {
 		//Consume non-random trades:
 		this.nonRandomTrades = Math.max(this.nonRandomTrades - successfullTradeAmount, 0);
 
-		var undo = this.game.registerUndoChange();
+		var undo = this.autoAction ? null : this.game.registerUndoChange();
 		var resSpent = { "manpower": this.getManpowerCost() * totalTradeAmount,
 			"gold": this.getGoldCost() * totalTradeAmount };
 		resSpent[race.buys[0].name] = race.buys[0].val * totalTradeAmount * tradeVolume;
-		undo.addEvent(this.id, {
-			action: "trade",
-			val: totalTradeAmount,
-			resSpent: resSpent,
-			resGained: boughtResources
-		}, $I("ui.undo.diplomacy.trade", [this.game.getDisplayValueExt(totalTradeAmount), race.title]));
+		if (undo) {
+			undo.addEvent(this.id, {
+				action: "trade",
+				val: totalTradeAmount,
+				resSpent: resSpent,
+				resGained: boughtResources
+			}, $I("ui.undo.diplomacy.trade", [this.game.getDisplayValueExt(totalTradeAmount), race.title]));
+		}
 
 		return boughtResources;
 	},
@@ -1064,6 +1100,28 @@ dojo.declare("classes.managers.DiplomacyManager", null, {
 
 	tradeAll: function(race){
 		this.tradeMultiple(race, this.getMaxTradeAmt(race));
+	},
+
+	/**
+	 * QoL: buys one embassy for a race when the "auto embassy" checkbox is on.
+	 * @returns {Boolean} true when an embassy was actually bought.
+	 */
+	buyEmbassyAutomatically: function(race){
+		if (!race || !race.unlocked || !this.autoEmbassies[race.name]) {
+			return false;
+		}
+		var props = {
+			race: race,
+			prices: race.embassyPrices,
+			isInQueue: true,
+			recalculateCheapestRace: false
+		};
+		var controller = new classes.diplomacy.ui.EmbassyButtonController(this.game);
+		var model = controller.fetchModel(props);
+		if (!controller.hasResources(model)) {
+			return false;
+		}
+		return Boolean(controller.buyItem(model, null).itemBought);
 	},
 
 	/**
@@ -1650,6 +1708,10 @@ dojo.declare("classes.diplomacy.ui.EmbassyButtonController", com.nuclearunicorn.
 
 		this.game.diplomacy.triggerOnEmbassyCountChanged();
 
+		//auto embassies must not overwrite the player's undo entry
+		if (this.game.diplomacy.autoAction) {
+			return;
+		}
 		var undo = this.game.registerUndoChange();
 		undo.addEvent(this.game.diplomacy.id, {
 			action: "buildEmbassy",
@@ -2229,14 +2291,8 @@ dojo.declare("com.nuclearunicorn.game.ui.tab.Diplomacy", com.nuclearunicorn.game
 				rp.autoEmbassyCheckbox.parentNode.style.display = this.game.opts.enableQoL ? "" : "none";
 				rp.autoEmbassyCheckbox.checked = !!this.game.diplomacy.autoEmbassies[rp.race.name];
 			}
-			//QoL: buy one embassy when enabled and affordable
-			if (this.game.opts.enableQoL && !this.game.isPaused && !this.game.isReadOnly()
-				&& rp.race && this.game.diplomacy.autoEmbassies[rp.race.name] && rp.embassyButton) {
-				var em = rp.embassyButton;
-				if (em.model && em.controller && typeof(em.controller.hasResources) === "function" && em.controller.hasResources(em.model)) {
-					em.controller.buyItem(em.model);
-				}
-			}
+			//the purchase itself lives in DiplomacyManager.update(): it must run even
+			//when this tab is not the active one (updateTabs only refreshes the active tab)
 		}
 
 		if (this.exploreBtn){

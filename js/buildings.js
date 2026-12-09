@@ -132,7 +132,6 @@ dojo.declare("classes.managers.BuildingsManager", com.nuclearunicorn.core.TabMan
 
 	groupBuildings: false,
 	twoRows: false,
-	favoriteBuildings: {},
 
 	//pollution things
 	cathPollution: 0,
@@ -2858,25 +2857,6 @@ dojo.declare("classes.managers.BuildingsManager", com.nuclearunicorn.core.TabMan
 		return building.defaultUnlockable || building.unlockable;
 	},
 
-	isFavorite: function(name){
-		return !!this.favoriteBuildings[name];
-	},
-
-	toggleFavorite: function(name){
-		if (this.favoriteBuildings[name]) {
-			delete this.favoriteBuildings[name];
-		} else {
-			this.favoriteBuildings[name] = true;
-		}
-	},
-
-	hasFavorites: function(){
-		for (var k in this.favoriteBuildings) {
-			if (this.favoriteBuildings[k]) { return true; }
-		}
-		return false;
-	},
-
 	save: function(saveData){
 		saveData.buildings = this.filterMetadata(this.buildingsData, ["name", "unlocked", "val", "on", "stage", "jammed", "isAutomationEnabled"], 
 			function (key, value){
@@ -2895,17 +2875,17 @@ dojo.declare("classes.managers.BuildingsManager", com.nuclearunicorn.core.TabMan
 		}
 		saveData.bldData.groupBuildings = this.groupBuildings;
 		saveData.bldData.twoRows = this.twoRows;
-		saveData.bldData.favoriteBuildings = Object.keys(this.favoriteBuildings);
 		saveData.cathPollution = this.cathPollution;
 	},
 
 	load: function(saveData){
 		this.groupBuildings = saveData.bldData ? saveData.bldData.groupBuildings : false;
 		this.twoRows = saveData.bldData ? saveData.bldData.twoRows : false;
-		this.favoriteBuildings = {};
-		if (saveData.bldData && saveData.bldData.favoriteBuildings) {
+		//Legacy migration: favorites used to be stored here before moving to game.favorites.
+		//game.load() only overwrites game.favorites when the save actually has the new field,
+		//so this data survives for saves written by the intermediate build.
+		if (saveData.bldData && saveData.bldData.favoriteBuildings && this.game.favoriteItems) {
 			for (var i = 0; i < saveData.bldData.favoriteBuildings.length; i++) {
-				this.favoriteBuildings[saveData.bldData.favoriteBuildings[i]] = true;
 				this.game.favoriteItems[saveData.bldData.favoriteBuildings[i]] = true;
 			}
 		}
@@ -2915,8 +2895,6 @@ dojo.declare("classes.managers.BuildingsManager", com.nuclearunicorn.core.TabMan
 	},
 
 	resetState: function(){
-		this.favoriteBuildings = {};
-		this.game.favoriteItems = {};
 		for (var i = 0; i < this.buildingsData.length; i++){
 			var bld = this.buildingsData[i];
 

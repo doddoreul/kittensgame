@@ -393,6 +393,12 @@ dojo.declare("classes.ui.DesktopUI", classes.ui.UISystem, {
     },
 
     render: function(){
+        //Batching (see GamePage#render): collapse the rebuilds a batch of queue purchases asks for
+        if (this.game && this.game.renderDeferred) {
+            this.game.renderPending = true;
+            return;
+        }
+
         var game = this.game;
 
         var midColumn = dojo.byId("midColumn");
@@ -422,6 +428,19 @@ dojo.declare("classes.ui.DesktopUI", classes.ui.UISystem, {
             if (tab.visible){
                 visibleTabs.push(tab);
             }
+        }
+
+        //A persisted tab can end up locked after a reset (workshop, space...). Fall back to the
+        //first visible one instead of rendering a tab the nav bar does not offer.
+        var activeTabVisible = false;
+        for (var v = 0; v < visibleTabs.length; v++){
+            if (visibleTabs[v].tabId == this.activeTabId){
+                activeTabVisible = true;
+                break;
+            }
+        }
+        if (!activeTabVisible && visibleTabs.length){
+            this.setActiveTab(visibleTabs[0].tabId);
         }
 
         for (var i = 0; i < visibleTabs.length; i++){

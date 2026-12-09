@@ -1,6 +1,8 @@
 node_modules
 yarn-error.log
-build.version.json
 .aider*
 server/
 .impeccable/hook.cache.json
+
+save.json
+save.txt
