@@ -1785,9 +1785,10 @@ var BuildingBtnController = dojo.declare("com.nuclearunicorn.game.ui.BuildingBtn
 				}
 			};
 		}
-		if (typeof(model.metadata.isAutomationEnabled) == "boolean" || 
-			(model.metadata.stages && typeof(model.metaAccessor.meta.isAutomationEnabled) == "boolean") //stage hack
-		) {
+		var automationAvailable = typeof(model.metadata.isAutomationEnabled) == "boolean" ||
+			(model.metadata.stages && typeof(model.metaAccessor.meta.isAutomationEnabled) == "boolean"); //stage hack
+		//buildings flagged qolAutomation only expose their A/Off sub-button while QoL is on
+		if (automationAvailable && (!model.metadata.qolAutomation || this.game.opts.enableQoL)) {
 			model.toggleAutomationLink = {
 				title: model.metadata.isAutomationEnabled ? "A" : "*",
 				tooltip: model.metadata.isAutomationEnabled ? $I("btn.aon.tooltip") : $I("btn.aoff.tooltip"),

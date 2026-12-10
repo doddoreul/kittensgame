@@ -1396,6 +1396,9 @@ dojo.declare("classes.managers.BuildingsManager", com.nuclearunicorn.core.TabMan
 			{ name : "blueprint",  val: 1 }
 		],
 		priceRatio: 1.25,
+		//QoL energy automation, driven by the usual A/Off sub-button
+		isAutomationEnabled: false,
+		qolAutomation: true,
 		effects: {
 			"oilPerTick" : -0.05,
 			"energyProduction" : 5,
@@ -1412,8 +1415,50 @@ dojo.declare("classes.managers.BuildingsManager", com.nuclearunicorn.core.TabMan
 		},
 		action: function(self, game){
 			var oil = game.resPool.get("oil");
-			if (oil.value + self.effects["oilPerTick"] <= 0){
+			//this action also runs while every magneto is switched off (QoL automation),
+			//so the oil check must never push `on` below zero
+			var oilStarved = oil.value + self.effects["oilPerTick"] <= 0;
+			if (self.on > 0 && oilStarved){
 				self.on--;//Turn off one per tick until oil flow is sufficient
+			}
+
+			if (!self.isAutomationEnabled || !game.opts.enableQoL || oilStarved) {
+				return;
+			}
+
+			var res = game.resPool;
+			var bld = game.bld;
+			var perEnergy = self.effects.energyProduction;	//5W per magneto
+			var prodRatio = res.getEnergyProductionRatio();
+
+			//energy: fill only the gap the other producers leave. Whatever they overproduce is
+			//theirs to keep, magnétos never add a surplus of their own ("presque 0W").
+			var otherProd = res.energyProd - perEnergy * prodRatio * self.on;
+			var deficit = res.energyCons - otherProd;
+			var target = (deficit > 0 && prodRatio > 0) ? Math.ceil(deficit / (perEnergy * prodRatio)) : 0;
+
+			//pollution must stay in equilibrium: cathPollutionPerTick <= 0
+			var perPollution = 5 * bld.getPollutionRatio() * (1 + game.getEffect("cathPollutionRatio"));
+			if (perPollution <= 0) {
+				return;
+			}
+			var undissipated = bld.getUndissipatedPollutionPerTick();
+			var dissipation = isFinite(bld.cathPollution) ? bld.cathPollution * bld.pollutionEffects["pollutionDissipationRatio"] : 0;
+			var pollutionCap = Math.floor(self.on + (dissipation - undissipated) / perPollution);
+			//pollution cannot absorb a single magneto: there is no safe automation to run, so
+			//hand control back to the player instead of forcing everything off
+			if (pollutionCap < 1) {
+				return;
+			}
+
+			target = Math.min(target, pollutionCap);
+
+			target = Math.max(0, Math.min(target, self.val));
+
+			if (target != self.on) {
+				self.on = target;
+				//writing .on directly skips calculateEffects()/updateCaches()
+				game.upgrade({ buildings: ["magneto"] });
 			}
 		},
 		getMaxPhantoms: function(self, game) {
@@ -2801,7 +2846,10 @@ dojo.declare("classes.managers.BuildingsManager", com.nuclearunicorn.core.TabMan
 				}
 			}
 
-			if (bld.action && (bld.on > 0 || bld.name == "biolab" || bld.name == "aiCore")){
+			//qolAutomation buildings must run their action even at on == 0: that is how
+			//the QoL automation switches them back on
+			if (bld.action && (bld.on > 0 || bld.name == "biolab" || bld.name == "aiCore" ||
+				(bld.qolAutomation && bld.isAutomationEnabled))){
 				var amt = bld.action(bld, this.game);
 				if (typeof(amt) != "undefined") {
 					bld.lackResConvert = amt != 1 && bld.on != 0;

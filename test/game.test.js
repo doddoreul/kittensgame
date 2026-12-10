@@ -801,6 +801,52 @@ test("Legacy bldData favorites are migrated into game.favorites", () => {
     expect(game.isFavorite("hut")).toBe(true);
 });
 
+test("QoL magneto automation: fills the energy gap only and never grows pollution", () => {
+    const mag = game.bld.get("magneto");
+    const res = game.resPool;
+    const bld = game.bld;
+    const step = 5 * res.getEnergyProductionRatio(); //W added by one magneto
+
+    mag.unlocked = true;
+    mag.val = 10;
+    mag.on = 0;
+    mag.isAutomationEnabled = true;
+    game.opts.enableQoL = true;
+    res.get("oil").value = 1000; //the oil check must not interfere below
+
+    //--- pollution cannot absorb anything: the automation stands down, the player stays in manual
+    bld.pollutionEffects.pollutionDissipationRatio = 0;
+    bld.cathPollution = 0;
+    mag.on = 4;
+    game.upgrade({ buildings: ["magneto"] }); //sync the effects cache with `on`
+    res.energyProd = 20;
+    res.energyCons = 30;                      //a 30W deficit the automation refuses to touch
+    mag.action(mag, game);
+    expect(mag.on).toBe(4);
+
+    //--- pollution can absorb it: a 30W deficit is covered, rounding up (never negative)
+    bld.pollutionEffects.pollutionDissipationRatio = 0.01;
+    bld.cathPollution = 1e9;
+    res.energyProd = 20;
+    res.energyCons = 30;
+    mag.action(mag, game);
+    expect(mag.on).toBe(Math.ceil(30 / step));
+
+    //--- the other producers already cover the demand: magnétos must not add their own surplus
+    res.energyProd = 100;
+    res.energyCons = 30;
+    mag.action(mag, game);
+    expect(mag.on).toBe(0);
+
+    //--- out of oil: the automation may not switch anything back on
+    res.get("oil").value = 0;
+    mag.on = 2;
+    res.energyProd = 0;
+    res.energyCons = 30;
+    mag.action(mag, game);
+    expect(mag.on).toBe(1);
+});
+
 //--------------------------------
 //      Spaceport test
 //--------------------------------
