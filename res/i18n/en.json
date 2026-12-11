@@ -1988,6 +1988,7 @@
     "ui.favorite": "Favorite",
     "village.autoFestival": "Auto festival",
     "village.autoHunt": "Auto hunters (x20)",
+    "village.autoExplore": "Auto explore",
     "trade.autoCaravan": "Auto caravan (x20)",
     "trade.autoEmbassy": "Auto embassy purchase",
     "ui.option.hodl.tip": "Use dynamic b-coin value",

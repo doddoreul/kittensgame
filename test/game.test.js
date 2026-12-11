@@ -937,6 +937,43 @@ test("QoL auto hunters sends one pack of 20 squads per tick while catpower allow
     village.autoHunt = false;
 });
 
+test("QoL auto explore restarts the last biome only with full hp and affordable catpower", () => {
+    const village = game.village;
+    const map = village.map;
+    const manpower = game.resPool.get("manpower");
+
+    game.opts.enableQoL = true;
+    village.autoExplore = true;
+    map.lastBiome = "village"; //faunaPenalty 0, so nothing can knock the squad out
+    map.hqLevel = 5;
+    map.energy = 100;
+    manpower.value = 1000;
+    map.squad.hp = map.getMaxHP();
+
+    village.update();
+    expect(map.currentBiome).toBe("village");
+
+    //an expedition already running is left alone, and a wounded squad waits
+    map.currentBiome = null;
+    map.squad.hp = map.getMaxHP() / 2;
+    village.update();
+    expect(map.currentBiome).toBe(null);
+
+    map.squad.hp = map.getMaxHP();
+    manpower.value = 0;
+    village.update();
+    expect(map.currentBiome).toBe(null);
+
+    //the QoL master switch still gates it
+    manpower.value = 1000;
+    game.opts.enableQoL = false;
+    village.update();
+    expect(map.currentBiome).toBe(null);
+
+    game.opts.enableQoL = true;
+    village.autoExplore = false;
+});
+
 //--------------------------------
 //      Spaceport test
 //--------------------------------

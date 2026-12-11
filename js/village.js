@@ -3,6 +3,7 @@ dojo.declare("classes.managers.VillageManager", com.nuclearunicorn.core.TabManag
 	kittens: 0,
 	autoFestival: false,
 	autoHunt: false,
+	autoExplore: false,
 
 	maxKittens: 0,
 
@@ -547,6 +548,18 @@ dojo.declare("classes.managers.VillageManager", com.nuclearunicorn.core.TabManag
 		this.updateHappines();
 		this.actionAmbassadors(1);
 
+		//QoL: auto explore, sends the squad back to the last biome once hp is
+		//full again and the first tick is affordable (same start as the fast-explore link)
+		if (this.autoExplore && this.game.opts.enableQoL && !this.game.isPaused && !this.game.isReadOnly()
+			&& this.game.calendar.day >= 0 && !this.game.catchUpRemaining) {
+			var exploredMap = this.map;
+			if (exploredMap.lastBiome && !exploredMap.currentBiome
+				&& exploredMap.squad.hp >= exploredMap.getMaxHP()
+				&& this.game.resPool.get("manpower").value >= exploredMap.getExplorationCost()) {
+				exploredMap.currentBiome = exploredMap.lastBiome;
+			}
+		}
+
 		this.map.update();
 
 		//Fix rare edge cases with unusual (but valid!) methods of unlocking this tab not working
@@ -921,7 +934,8 @@ dojo.declare("classes.managers.VillageManager", com.nuclearunicorn.core.TabManag
 			map: this.map.save(),
 			loadouts: loadouts,
 			autoFestival: this.autoFestival,
-			autoHunt: this.autoHunt
+			autoHunt: this.autoHunt,
+			autoExplore: this.autoExplore
 		};
 	},
 
@@ -978,6 +992,7 @@ dojo.declare("classes.managers.VillageManager", com.nuclearunicorn.core.TabManag
 			}
 			this.autoFestival = saveData.village.autoFestival || false;
 			this.autoHunt = saveData.village.autoHunt || false;
+			this.autoExplore = saveData.village.autoExplore || false;
 
 			var loadouts = saveData.village.loadouts;
 			this.loadoutController.loadouts = [];
@@ -6136,6 +6151,15 @@ dojo.declare("com.nuclearunicorn.game.ui.tab.Village", com.nuclearunicorn.game.u
 		});
 		this.autoHuntCheckbox = autoHuntCheckbox;
 
+		//QoL: auto explore checkbox
+		var autoExploreDiv = dojo.create("div", {style:{paddingTop:"4px"}}, controlsTd);
+		var autoExploreCheckbox = dojo.create("input", {type:"checkbox", id:"autoExplore"}, autoExploreDiv);
+		dojo.create("label", {for:"autoExplore", innerHTML: " " + $I("village.autoExplore")}, autoExploreDiv);
+		dojo.connect(autoExploreCheckbox, "onclick", this, function(){
+			this.game.village.autoExplore = autoExploreCheckbox.checked;
+		});
+		this.autoExploreCheckbox = autoExploreCheckbox;
+
 		//manage
 		var optimizeJobsBtn = new com.nuclearunicorn.game.ui.ButtonModern({
 			name: $I("village.btn.manage"),
@@ -6216,6 +6240,10 @@ dojo.declare("com.nuclearunicorn.game.ui.tab.Village", com.nuclearunicorn.game.u
 		if (this.autoHuntCheckbox) {
 			this.autoHuntCheckbox.parentNode.style.display = this.game.opts.enableQoL ? "" : "none";
 			this.autoHuntCheckbox.checked = this.game.village.autoHunt;
+		}
+		if (this.autoExploreCheckbox) {
+			this.autoExploreCheckbox.parentNode.style.display = this.game.opts.enableQoL ? "" : "none";
+			this.autoExploreCheckbox.checked = this.game.village.autoExplore;
 		}
 
 		if (this.tdTop){
