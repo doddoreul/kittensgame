@@ -836,7 +836,7 @@ test("QoL magneto automation: fills the energy gap only and never grows pollutio
 
     game.calendar.day = 501;
     mag.action(mag, game);
-    expect(mag.on).toBe(Math.ceil(30 / step)); //the day has passed: covered, never negative
+    expect(mag.on).toBe(Math.floor(30 / step) + 1); //the day has passed: covered, strictly above zero
 
     //--- the other producers already cover the demand: magnétos must not add their own surplus
     res.energyProd = 100;

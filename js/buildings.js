@@ -1432,10 +1432,11 @@ dojo.declare("classes.managers.BuildingsManager", com.nuclearunicorn.core.TabMan
 			var prodRatio = res.getEnergyProductionRatio();
 
 			//energy: fill only the gap the other producers leave. Whatever they overproduce is
-			//theirs to keep, magnétos never add a surplus of their own ("presque 0W").
+			//theirs to keep, magnétos never add a surplus of their own.
+			//floor + 1 (not ceil) so the balance stays strictly above zero: "presque 0W, au dessus".
 			var otherProd = res.energyProd - perEnergy * prodRatio * self.on;
 			var deficit = res.energyCons - otherProd;
-			var target = (deficit > 0 && prodRatio > 0) ? Math.ceil(deficit / (perEnergy * prodRatio)) : 0;
+			var target = (deficit > 0 && prodRatio > 0) ? Math.floor(deficit / (perEnergy * prodRatio)) + 1 : 0;
 
 			//pollution must stay in equilibrium: cathPollutionPerTick <= 0.
 			//pollutionRatio depends on the share of polluting energy -- that is, on the magneto
