@@ -1,0 +1,362 @@
+/*
+	Kittens Game - Dark Mode
+
+	Palette:
+		#0B132B  page background (replaces white)
+		#1C2541  panels / surfaces
+		#3A506B  borders, dividers
+		#5BC0BE  text, links, accent
+
+	Same two-tier layout as theme_modern-2026: the --dm-* values are this
+	theme's palette (primitives), the shared names below map them to the
+	roles default.css consumes (semantics).
+*/
+
+.scheme_darkmode {
+	/* --- palette (primitives) --- */
+	--dm-bg: #0B132B;
+	--dm-panel: #1C2541;
+	--dm-line: #3A506B;
+	--dm-accent: #5BC0BE;
+	--dm-accent-soft: rgba(91, 192, 190, 0.72);
+	--dm-accent-dim: rgba(91, 192, 190, 0.45);
+	--dm-hover: rgba(91, 192, 190, 0.16);
+	--dm-active: rgba(91, 192, 190, 0.30);
+	--dm-shadow: rgba(0, 0, 0, 0.45);
+	--dm-bad: #FF6B6B;
+	--dm-warn: #E8B44A;
+
+	/* --- roles (semantics) --- */
+	--page-background-color: var(--dm-bg);
+	--log-background-color: var(--dm-bg);
+	--surface-color: var(--dm-panel);
+	--surface-hover-color: var(--dm-hover);
+	--text-color: var(--dm-accent);
+	--text-subtle-color: var(--dm-accent-soft);
+	--button-border-color: var(--dm-line);
+	--border-color: var(--dm-line);
+	--link-color: var(--dm-accent);
+	--link-background-color: transparent;
+	--focus-ring-color: var(--dm-accent);
+	--shadow-floating: 0 8px 24px var(--dm-shadow);
+}
+
+/* base */
+.scheme_darkmode body {
+	background: var(--dm-bg);
+	color: var(--text-color);
+}
+
+.scheme_darkmode #gamePageContainer {
+	background: transparent;
+	color: var(--text-color);
+}
+
+.scheme_darkmode #game {
+	color: var(--text-color);
+}
+
+.scheme_darkmode .column {
+	background: transparent;
+}
+
+.scheme_darkmode #gameContainerId {
+	background-color: var(--dm-bg);
+}
+
+/* columns */
+.scheme_darkmode #leftColumn,
+.scheme_darkmode #midColumn,
+.scheme_darkmode #rightColumn {
+	background: var(--dm-panel);
+	border: 1px solid var(--dm-line);
+	box-shadow: none;
+}
+
+.scheme_darkmode #midColumn {
+	background-color: transparent;
+	border: none;
+}
+
+/* top bar */
+.scheme_darkmode #gamePageContainer #topBar {
+	background: var(--dm-panel);
+	border: 1px solid var(--dm-line);
+	border-bottom: none;
+	box-shadow: none;
+	color: var(--text-color);
+}
+
+.scheme_darkmode #topBar div,
+.scheme_darkmode #topBar a {
+	color: var(--dm-accent-soft);
+	text-decoration: none;
+}
+
+.scheme_darkmode #topBar a:hover {
+	color: var(--dm-accent);
+}
+
+/* tabs */
+.scheme_darkmode .tabsContainer {
+	background: var(--dm-panel);
+	border: 1px solid var(--dm-line);
+}
+
+.scheme_darkmode .tabsContainer a.tab {
+	color: var(--dm-accent-dim);
+}
+
+.scheme_darkmode .tabsContainer a.tab:hover {
+	color: var(--dm-accent);
+	background: var(--dm-hover);
+}
+
+.scheme_darkmode .tabsContainer a.tab.activeTab {
+	color: var(--dm-accent);
+	background: var(--dm-line);
+	box-shadow: none;
+}
+
+/* buttons */
+.scheme_darkmode .btn.modern {
+	border: 1px solid var(--button-border-color);
+	background: var(--surface-color);
+	color: var(--text-color);
+}
+
+.scheme_darkmode .btn.modern:hover {
+	border-color: var(--dm-accent);
+	background: var(--dm-hover);
+}
+
+.scheme_darkmode .btn.modern:active {
+	background: var(--dm-active);
+}
+
+.scheme_darkmode .btn.modern.disabled {
+	opacity: 0.45;
+	border-color: var(--dm-line);
+}
+
+.scheme_darkmode .btn.modern.disabled.shortage {
+	opacity: 1;
+	color: var(--dm-bad);
+}
+
+.scheme_darkmode .btn.modern a {
+	color: var(--dm-accent-soft);
+	background: transparent;
+	border-left: 1px solid var(--dm-line);
+}
+
+.scheme_darkmode .btn.modern a:hover {
+	color: var(--dm-accent);
+	background: var(--dm-hover);
+}
+
+.scheme_darkmode .btn.modern a.enabled {
+	color: var(--dm-accent);
+	font-weight: var(--font-weight-strong);
+}
+
+.scheme_darkmode .btn.modern a.bld-off,
+.scheme_darkmode .btn.modern a.auto-off {
+	color: var(--dm-accent-dim);
+}
+
+.scheme_darkmode .btn.modern a.bld-on,
+.scheme_darkmode .btn.modern a.auto-on {
+	color: var(--dm-accent);
+}
+
+.scheme_darkmode .btn .label-content {
+	color: var(--text-color);
+}
+
+/* panels */
+.scheme_darkmode .panelContainer {
+	background: var(--dm-panel);
+	border: 1px solid var(--dm-line);
+}
+
+.scheme_darkmode .panelContainer .title {
+	color: var(--text-color);
+}
+
+.scheme_darkmode .panelContainer .toggle {
+	color: var(--dm-accent-soft);
+	border: 1px solid var(--dm-line);
+}
+
+.scheme_darkmode .panelContainer .toggle:hover {
+	color: var(--dm-accent);
+	background: var(--dm-hover);
+}
+
+.scheme_darkmode .tabInner {
+	border: 1px solid var(--dm-line);
+}
+
+.scheme_darkmode .bldTopContainer,
+.scheme_darkmode .bldGroupContainer {
+	border-color: var(--dm-line);
+}
+
+.scheme_darkmode hr {
+	border-color: var(--dm-line);
+}
+
+/* log */
+.scheme_darkmode div#gameLog {
+	background: var(--log-background-color);
+	border: 1px solid var(--dm-line);
+	color: var(--dm-accent-soft);
+}
+
+.scheme_darkmode #gameLog .msg {
+	border-top: 1px solid var(--dm-line);
+}
+
+.scheme_darkmode #gameLog .msg.type_notice { color: var(--dm-accent-soft); }
+.scheme_darkmode #gameLog .msg.type_important { color: var(--dm-accent); }
+.scheme_darkmode #gameLog .msg.type_alert { color: var(--dm-bad); }
+.scheme_darkmode #gameLog .msg.type_date { color: var(--text-color); }
+
+/* resources */
+.scheme_darkmode .res-row,
+.scheme_darkmode .craftTable tr {
+	border-bottom: 1px solid var(--dm-line);
+}
+
+.scheme_darkmode .resAmount {
+	color: var(--text-color);
+}
+
+.scheme_darkmode .resPerTick {
+	color: var(--dm-accent-soft);
+}
+
+.scheme_darkmode .resLimitWarn { color: var(--dm-warn); }
+.scheme_darkmode .resLimitNotice { color: var(--dm-warn); }
+
+.scheme_darkmode .disabled.shortage,
+.scheme_darkmode .btn .noRes,
+.scheme_darkmode .button_tooltip .noRes {
+	color: var(--dm-bad);
+}
+
+/* links */
+.scheme_darkmode a {
+	color: var(--link-color);
+}
+
+.scheme_darkmode a:hover {
+	color: var(--dm-accent);
+	background: var(--dm-hover);
+}
+
+.scheme_darkmode .effectName,
+.scheme_darkmode .flavor {
+	color: var(--dm-accent-dim);
+}
+
+/* tooltips */
+.scheme_darkmode #tooltip {
+	background: var(--dm-panel);
+	border: 1px solid var(--dm-line);
+}
+
+.scheme_darkmode .tooltip-inner {
+	background: var(--dm-panel);
+	color: var(--text-color);
+	border: 1px solid var(--dm-line);
+}
+
+.scheme_darkmode .tooltip-content {
+	background-color: var(--dm-panel);
+	border: 1px solid var(--dm-line);
+	color: var(--text-color);
+}
+
+/* default.css paints .button_tooltip with a translucent white: unreadable here */
+.scheme_darkmode .button_tooltip {
+	background: var(--dm-panel);
+	color: var(--text-color);
+	backdrop-filter: none;
+}
+
+.scheme_darkmode .button_tooltip a {
+	color: var(--dm-accent-soft);
+}
+
+.scheme_darkmode .button_tooltip a:hover {
+	color: var(--dm-accent);
+	background: var(--dm-hover);
+}
+
+.scheme_darkmode .tipr_content {
+	background-color: var(--dm-panel);
+	border: 1px solid var(--dm-line);
+	color: var(--text-color);
+}
+
+/* dialogs */
+.scheme_darkmode .dialog {
+	background: var(--dm-panel);
+	border: 1px solid var(--dm-line);
+	color: var(--text-color);
+}
+
+.scheme_darkmode .dialog a {
+	color: var(--dm-accent);
+}
+
+/* default.css forces white on dialog buttons with !important */
+.scheme_darkmode .dialog input[type='button'] {
+	background: var(--dm-line) !important;
+	border: 1px solid var(--dm-line) !important;
+	color: var(--text-color) !important;
+	box-shadow: none !important;
+}
+
+.scheme_darkmode .dialog input[type='button']:hover {
+	background: var(--dm-hover) !important;
+	border-color: var(--dm-accent) !important;
+}
+
+.scheme_darkmode select,
+.scheme_darkmode select > option {
+	background-color: var(--dm-panel);
+	color: var(--text-color);
+	border: 1px solid var(--dm-line);
+}
+
+/* login popup + progress bars: hardcoded light backgrounds in default.css */
+.scheme_darkmode .login-popup {
+	background: var(--dm-panel);
+	color: var(--text-color);
+}
+
+.scheme_darkmode progress[value]::-webkit-progress-bar {
+	background-color: var(--dm-line);
+}
+
+.scheme_darkmode progress[value]::-webkit-progress-value {
+	background-color: var(--dm-accent);
+}
+
+/* scrollbars */
+.scheme_darkmode ::-webkit-scrollbar-thumb {
+	background: var(--dm-line);
+}
+
+.scheme_darkmode ::-webkit-scrollbar-track {
+	background: var(--dm-bg);
+}
+
+/* hazard tape: flat stripe instead of the yellow gradient */
+.scheme_darkmode .hazard {
+	background-image: none;
+	background-color: var(--dm-line);
+}

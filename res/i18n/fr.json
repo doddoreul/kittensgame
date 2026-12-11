@@ -759,6 +759,7 @@
     "opts.theme.minimalist": "Minimaliste",
     "opts.theme.modern-ui": "Modern UI",
     "opts.theme.modern-2026": "Moderne 2026",
+    "opts.theme.darkmode": "Mode sombre",
     "opts.theme.oil": "Pétrole",
     "opts.theme.oledblack": "OLED Noir",
     "opts.theme.oledblack_comment": "Utilisé sur mobile",
