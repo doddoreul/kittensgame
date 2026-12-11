@@ -194,7 +194,15 @@ img.loader {
     width: 630px;
     overflow-y: auto;
     overflow-x: hidden;
-    margin-top: 30px;
+    /* the tab strip floats above this column (top:5px + 37px tall) and is
+       transparent: the column has to start under it, or the scrolled buttons
+       show through the strip, between the labels and their box. the height
+       gives back the 12px the margin took, so the bottom stays put.
+       shortcut: 42px/12px hard-code that strip height; a theme with taller tabs
+       needs these numbers re-tuned. */
+    margin-top: 42px;
+    height: calc(100% - 12px);
+    min-height: calc(100% - 12px);
 }
 
 #rightColumn {
@@ -2362,7 +2370,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
     #game #leftColumn { box-sizing: border-box; padding: 10px 10px 0; }
     /* the toolbar is pulled 13px right to sit inside the desktop 20px padding */
     #game #leftColumn .res-toolbar.right { margin-right: 0; }
-    #game #midColumn { box-sizing: border-box; position: relative; display: flex; flex-direction: column; margin-top: 0; }
+    #game #midColumn { box-sizing: border-box; position: relative; display: flex; flex-direction: column; margin-top: 0; height: auto; min-height: 0; }
     /* the tab strip leaves its desktop overlay and sits in the flow, above the pane:
        nothing has to reserve its height, it just takes the room it needs */
     #game #midColumn #gameContainerId { order: -1; }
