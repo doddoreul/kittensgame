@@ -1786,6 +1786,9 @@ var BuildingBtnController = dojo.declare("com.nuclearunicorn.game.ui.BuildingBtn
 			};
 		}
 		var automationAvailable = typeof(model.metadata.isAutomationEnabled) == "boolean" ||
+			//resetStateStackable() forces this flag to null on every load, and null is not a
+			//boolean: a QoL automation must still expose its A/Off sub-button (null == off)
+			!!model.metadata.qolAutomation ||
 			(model.metadata.stages && typeof(model.metaAccessor.meta.isAutomationEnabled) == "boolean"); //stage hack
 		//buildings flagged qolAutomation only expose their A/Off sub-button while QoL is on
 		if (automationAvailable && (!model.metadata.qolAutomation || this.game.opts.enableQoL)) {

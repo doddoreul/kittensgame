@@ -847,6 +847,24 @@ test("QoL magneto automation: fills the energy gap only and never grows pollutio
     expect(mag.on).toBe(1);
 });
 
+test("QoL magneto A/Off link survives isAutomationEnabled stored as null", () => {
+    const mag = game.bld.get("magneto");
+    mag.val = 150;
+    mag.isAutomationEnabled = null; //what resetStateStackable() leaves behind on every load
+    game.opts.enableQoL = true;
+
+    const controller = new classes.ui.btn.BuildingBtnModernController(game);
+    const model = controller.fetchModel({ key: "magneto", name: "magneto", building: "magneto" });
+    expect(model.toggleAutomationLink).toBeTruthy();
+    expect(model.toggleAutomationLink.title).toBe("*"); //null reads as "off"
+
+    //...and it stays hidden while QoL is off
+    game.opts.enableQoL = false;
+    const disabledModel = controller.fetchModel({ key: "magneto", name: "magneto", building: "magneto" });
+    expect(disabledModel.toggleAutomationLink).toBeFalsy();
+    game.opts.enableQoL = true;
+});
+
 //--------------------------------
 //      Spaceport test
 //--------------------------------
