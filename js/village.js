@@ -3267,6 +3267,15 @@ dojo.declare("classes.village.ui.MapOverviewWgt", [mixin.IChildrenAware, mixin.I
 		var btnsContainer = dojo.create("div", {style:{paddingTop:"20px"}}, div);
 		//this.upgradeExplorersBtn.render(btnsContainer);
 		this.upgradeHQBtn.render(btnsContainer);
+
+		//QoL: auto explore checkbox
+		var autoExploreDiv = dojo.create("div", {style:{paddingTop:"4px"}}, btnsContainer);
+		var autoExploreCheckbox = dojo.create("input", {type:"checkbox", id:"autoExplore"}, autoExploreDiv);
+		dojo.create("label", {for:"autoExplore", innerHTML: " " + $I("village.autoExplore")}, autoExploreDiv);
+		dojo.connect(autoExploreCheckbox, "onclick", this, function(){
+			this.game.village.autoExplore = autoExploreCheckbox.checked;
+		});
+		this.autoExploreCheckbox = autoExploreCheckbox;
 		//----------------------
 
 		var maps = map.maps;
@@ -3433,6 +3442,10 @@ dojo.declare("classes.village.ui.MapOverviewWgt", [mixin.IChildrenAware, mixin.I
 		//this.upgradeExplorersBtn.update();
 		this.upgradeHQBtn.update();
 
+		if (this.autoExploreCheckbox) {
+			this.autoExploreCheckbox.parentNode.style.display = this.game.opts.enableQoL ? "" : "none";
+			this.autoExploreCheckbox.checked = this.game.village.autoExplore;
+		}
 
 		this.inherited(arguments);
 	}
@@ -6116,6 +6129,15 @@ dojo.declare("com.nuclearunicorn.game.ui.tab.Village", com.nuclearunicorn.game.u
 		huntBtn.render(controlsTd);
 		this.huntBtn = huntBtn;
 
+		//QoL: auto hunters checkbox
+		var autoHuntDiv = dojo.create("div", {style:{paddingTop:"4px"}}, controlsTd);
+		var autoHuntCheckbox = dojo.create("input", {type:"checkbox", id:"autoHunt"}, autoHuntDiv);
+		dojo.create("label", {for:"autoHunt", innerHTML: " " + $I("village.autoHunt")}, autoHuntDiv);
+		dojo.connect(autoHuntCheckbox, "onclick", this, function(){
+			this.game.village.autoHunt = autoHuntCheckbox.checked;
+		});
+		this.autoHuntCheckbox = autoHuntCheckbox;
+
 		//festival
 		var festivalBtn = new classes.village.ui.FestivalButton({
 				name: $I("village.btn.festival"),
@@ -6141,24 +6163,6 @@ dojo.declare("com.nuclearunicorn.game.ui.tab.Village", com.nuclearunicorn.game.u
 			this.game.village.autoFestival = autoCheckbox.checked;
 		});
 		this.autoFestivalCheckbox = autoCheckbox;
-
-		//QoL: auto hunters checkbox
-		var autoHuntDiv = dojo.create("div", {style:{paddingTop:"4px"}}, controlsTd);
-		var autoHuntCheckbox = dojo.create("input", {type:"checkbox", id:"autoHunt"}, autoHuntDiv);
-		dojo.create("label", {for:"autoHunt", innerHTML: " " + $I("village.autoHunt")}, autoHuntDiv);
-		dojo.connect(autoHuntCheckbox, "onclick", this, function(){
-			this.game.village.autoHunt = autoHuntCheckbox.checked;
-		});
-		this.autoHuntCheckbox = autoHuntCheckbox;
-
-		//QoL: auto explore checkbox
-		var autoExploreDiv = dojo.create("div", {style:{paddingTop:"4px"}}, controlsTd);
-		var autoExploreCheckbox = dojo.create("input", {type:"checkbox", id:"autoExplore"}, autoExploreDiv);
-		dojo.create("label", {for:"autoExplore", innerHTML: " " + $I("village.autoExplore")}, autoExploreDiv);
-		dojo.connect(autoExploreCheckbox, "onclick", this, function(){
-			this.game.village.autoExplore = autoExploreCheckbox.checked;
-		});
-		this.autoExploreCheckbox = autoExploreCheckbox;
 
 		//manage
 		var optimizeJobsBtn = new com.nuclearunicorn.game.ui.ButtonModern({
@@ -6240,10 +6244,6 @@ dojo.declare("com.nuclearunicorn.game.ui.tab.Village", com.nuclearunicorn.game.u
 		if (this.autoHuntCheckbox) {
 			this.autoHuntCheckbox.parentNode.style.display = this.game.opts.enableQoL ? "" : "none";
 			this.autoHuntCheckbox.checked = this.game.village.autoHunt;
-		}
-		if (this.autoExploreCheckbox) {
-			this.autoExploreCheckbox.parentNode.style.display = this.game.opts.enableQoL ? "" : "none";
-			this.autoExploreCheckbox.checked = this.game.village.autoExplore;
 		}
 
 		if (this.tdTop){
