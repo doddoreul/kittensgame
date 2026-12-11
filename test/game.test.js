@@ -871,6 +871,37 @@ test("QoL magneto A/Off link survives isAutomationEnabled stored as null", () =>
     game.opts.enableQoL = true;
 });
 
+test("QoL magneto automation: pollution equilibrium wins over the energy target", () => {
+    const mag = game.bld.get("magneto");
+    const res = game.resPool;
+    const bld = game.bld;
+    const step = 5 * res.getEnergyProductionRatio();
+
+    mag.unlocked = true;
+    mag.val = 10;
+    mag.on = 0;
+    mag.isAutomationEnabled = true;
+    game.opts.enableQoL = true;
+    res.get("oil").value = 1000;
+
+    //only magnétos pollute: 5/tick each, no sink, the stock funds a budget of 25/tick
+    bld.pollutionEffects.pollutionDissipationRatio = 1e-7;
+    bld.cathPollution = 25e7;
+    res.energyProd = 0;
+    res.energyCons = 35; //energy on its own would want floor(35/step)+1 magnétos
+
+    const energyTarget = Math.floor(35 / step) + 1;
+    game.calendar.day = 500;
+    mag.autoPendingSinceDay = null;
+    mag.action(mag, game);              //hysteresis: waiting out the day
+    expect(mag.on).toBe(0);
+
+    game.calendar.day = 501;
+    mag.action(mag, game);
+    expect(mag.on).toBe(5);             //pollution equilibrium: 5x5 = 25/tick, the 6th would worsen it
+    expect(mag.on).toBeLessThan(energyTarget); //pollution has priority over energy
+});
+
 //--------------------------------
 //      Spaceport test
 //--------------------------------
