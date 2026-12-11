@@ -824,13 +824,19 @@ test("QoL magneto automation: fills the energy gap only and never grows pollutio
     mag.action(mag, game);
     expect(mag.on).toBe(4);
 
-    //--- pollution can absorb it: a 30W deficit is covered, rounding up (never negative)
+    //--- hysteresis: an activation only lands once the need held for a full game day
     bld.pollutionEffects.pollutionDissipationRatio = 0.01;
     bld.cathPollution = 1e9;
     res.energyProd = 20;
-    res.energyCons = 30;
+    res.energyCons = 30;                      //30W deficit, needs 6 magnétos
+    game.calendar.day = 500;
+    mag.autoPendingSinceDay = null;
     mag.action(mag, game);
-    expect(mag.on).toBe(Math.ceil(30 / step));
+    expect(mag.on).toBe(4);                   //still waiting
+
+    game.calendar.day = 501;
+    mag.action(mag, game);
+    expect(mag.on).toBe(Math.ceil(30 / step)); //the day has passed: covered, never negative
 
     //--- the other producers already cover the demand: magnétos must not add their own surplus
     res.energyProd = 100;

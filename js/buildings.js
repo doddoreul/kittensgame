@@ -1437,14 +1437,29 @@ dojo.declare("classes.managers.BuildingsManager", com.nuclearunicorn.core.TabMan
 			var deficit = res.energyCons - otherProd;
 			var target = (deficit > 0 && prodRatio > 0) ? Math.ceil(deficit / (perEnergy * prodRatio)) : 0;
 
-			//pollution must stay in equilibrium: cathPollutionPerTick <= 0
-			var perPollution = 5 * bld.getPollutionRatio() * (1 + game.getEffect("cathPollutionRatio"));
-			if (perPollution <= 0) {
-				return;
-			}
-			var undissipated = bld.getUndissipatedPollutionPerTick();
+			//pollution must stay in equilibrium: cathPollutionPerTick <= 0.
+			//pollutionRatio depends on the share of polluting energy -- that is, on the magneto
+			//count itself -- so the cap must be solved with the ratio each candidate count would
+			//produce. Using the current count makes the cap self-referential: it flips between
+			//two values every tick and the automation oscillates.
+			var clean = bld.getCleanEnergy();
+			var pollutingBase = bld.getPollutingEnergy() - perEnergy * self.on;
+			var baseProd = game.getEffect("cathPollutionPerTickProd") - perEnergy * self.on;
+			var conProd = game.getEffect("cathPollutionPerTickCon");
+			var cathRatio = game.getEffect("cathPollutionRatio");
 			var dissipation = isFinite(bld.cathPollution) ? bld.cathPollution * bld.pollutionEffects["pollutionDissipationRatio"] : 0;
-			var pollutionCap = Math.floor(self.on + (dissipation - undissipated) / perPollution);
+
+			var pollutionCap = 0;
+			var limit = Math.min(self.val, Math.max(target, 1));
+			for (var n = 0; n <= limit; n++) {
+				var polluting = pollutingBase + perEnergy * n;
+				var total = clean + polluting;
+				var ratio = total > 0 ? 1 - (clean / total) / 2 : 1;
+				if ((baseProd + perEnergy * n) * ratio * (1 + cathRatio) + conProd > dissipation) {
+					break;
+				}
+				pollutionCap = n;
+			}
 			//pollution cannot absorb a single magneto: there is no safe automation to run, so
 			//hand control back to the player instead of forcing everything off
 			if (pollutionCap < 1) {
@@ -1452,8 +1467,19 @@ dojo.declare("classes.managers.BuildingsManager", com.nuclearunicorn.core.TabMan
 			}
 
 			target = Math.min(target, pollutionCap);
-
 			target = Math.max(0, Math.min(target, self.val));
+
+			//hysteresis: a magneto only switches ON once the need has held for a full game day
+			if (target > self.on) {
+				if (self.autoPendingSinceDay == null) {
+					self.autoPendingSinceDay = game.calendar.day;
+				}
+				if (game.calendar.day - self.autoPendingSinceDay < 1) {
+					target = self.on;
+				}
+			} else {
+				self.autoPendingSinceDay = null;
+			}
 
 			if (target != self.on) {
 				self.on = target;
