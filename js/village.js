@@ -2,6 +2,7 @@ dojo.declare("classes.managers.VillageManager", com.nuclearunicorn.core.TabManag
 
 	kittens: 0,
 	autoFestival: false,
+	autoHunt: false,
 
 	maxKittens: 0,
 
@@ -461,6 +462,25 @@ dojo.declare("classes.managers.VillageManager", com.nuclearunicorn.core.TabManag
 			}
 		}
 
+		//QoL: auto hunters, one pack of 20 squads per tick while catpower allows.
+		//Same unlock gate as the fast-hunt link: archery (or paragon), never in pacifism.
+		if (this.autoHunt && this.game.opts.enableQoL && !this.game.isPaused && !this.game.isReadOnly()
+			&& this.game.calendar.day >= 0 && !this.game.catchUpRemaining
+			&& (this.game.resPool.get("paragon").value > 0 || this.game.science.get("archery").researched)
+			&& !this.game.challenges.isActive("pacifism")) {
+			var squadSize = 20;
+			var huntCost = 100 - this.game.getEffect("huntCatpowerDiscount");
+			if (this.game.resPool.get("manpower").value >= huntCost * squadSize) {
+				this.game.console.silent = true;
+				try {
+					this.game.resPool.addResEvent("manpower", -huntCost * squadSize);
+					this.gainHuntRes(squadSize);
+				} finally {
+					this.game.console.silent = false;
+				}
+			}
+		}
+
 		//calculate kittens
 		var kittensPerTick = this.calculateKittensPerTick();
 
@@ -900,7 +920,8 @@ dojo.declare("classes.managers.VillageManager", com.nuclearunicorn.core.TabManag
 			nextKittenProgress: this.sim.nextKittenProgress,
 			map: this.map.save(),
 			loadouts: loadouts,
-			autoFestival: this.autoFestival
+			autoFestival: this.autoFestival,
+			autoHunt: this.autoHunt
 		};
 	},
 
@@ -956,6 +977,7 @@ dojo.declare("classes.managers.VillageManager", com.nuclearunicorn.core.TabManag
 				this.map.load(saveData.village.map);
 			}
 			this.autoFestival = saveData.village.autoFestival || false;
+			this.autoHunt = saveData.village.autoHunt || false;
 
 			var loadouts = saveData.village.loadouts;
 			this.loadoutController.loadouts = [];
@@ -6105,6 +6127,15 @@ dojo.declare("com.nuclearunicorn.game.ui.tab.Village", com.nuclearunicorn.game.u
 		});
 		this.autoFestivalCheckbox = autoCheckbox;
 
+		//QoL: auto hunters checkbox
+		var autoHuntDiv = dojo.create("div", {style:{paddingTop:"4px"}}, controlsTd);
+		var autoHuntCheckbox = dojo.create("input", {type:"checkbox", id:"autoHunt"}, autoHuntDiv);
+		dojo.create("label", {for:"autoHunt", innerHTML: " " + $I("village.autoHunt")}, autoHuntDiv);
+		dojo.connect(autoHuntCheckbox, "onclick", this, function(){
+			this.game.village.autoHunt = autoHuntCheckbox.checked;
+		});
+		this.autoHuntCheckbox = autoHuntCheckbox;
+
 		//manage
 		var optimizeJobsBtn = new com.nuclearunicorn.game.ui.ButtonModern({
 			name: $I("village.btn.manage"),
@@ -6181,6 +6212,10 @@ dojo.declare("com.nuclearunicorn.game.ui.tab.Village", com.nuclearunicorn.game.u
 		if (this.autoFestivalCheckbox) {
 			this.autoFestivalCheckbox.parentNode.style.display = this.game.opts.enableQoL ? "" : "none";
 			this.autoFestivalCheckbox.checked = this.game.village.autoFestival;
+		}
+		if (this.autoHuntCheckbox) {
+			this.autoHuntCheckbox.parentNode.style.display = this.game.opts.enableQoL ? "" : "none";
+			this.autoHuntCheckbox.checked = this.game.village.autoHunt;
 		}
 
 		if (this.tdTop){

@@ -903,6 +903,40 @@ test("QoL magneto automation: stops just before the tooltip reports worsening po
     expect(mag.on).toBeLessThan(energyTarget); //pollution has priority over energy
 });
 
+test("QoL auto hunters sends one pack of 20 squads per tick while catpower allows", () => {
+    const village = game.village;
+    const manpower = game.resPool.get("manpower");
+
+    game.opts.enableQoL = true;
+    game.science.get("archery").researched = true;
+    village.autoHunt = true;
+
+    manpower.value = 5000;
+    village.update();
+    expect(manpower.value).toBe(5000 - 20 * 100);
+
+    //a pack costs 2000: one catpower short of it and nothing is sent
+    manpower.value = 1999;
+    village.update();
+    expect(manpower.value).toBe(1999);
+
+    //the QoL master switch still gates it
+    game.opts.enableQoL = false;
+    manpower.value = 5000;
+    village.update();
+    expect(manpower.value).toBe(5000);
+
+    //...and pacifism must never hunt
+    game.opts.enableQoL = true;
+    game.challenges.getChallenge("pacifism").active = true;
+    manpower.value = 5000;
+    village.update();
+    expect(manpower.value).toBe(5000);
+    game.challenges.getChallenge("pacifism").active = false;
+
+    village.autoHunt = false;
+});
+
 //--------------------------------
 //      Spaceport test
 //--------------------------------
