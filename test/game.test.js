@@ -871,7 +871,7 @@ test("QoL magneto A/Off link survives isAutomationEnabled stored as null", () =>
     game.opts.enableQoL = true;
 });
 
-test("QoL magneto automation: pollution equilibrium wins over the energy target", () => {
+test("QoL magneto automation: stops just before the tooltip reports worsening pollution", () => {
     const mag = game.bld.get("magneto");
     const res = game.resPool;
     const bld = game.bld;
@@ -898,7 +898,8 @@ test("QoL magneto automation: pollution equilibrium wins over the energy target"
 
     game.calendar.day = 501;
     mag.action(mag, game);
-    expect(mag.on).toBe(5);             //pollution equilibrium: 5x5 = 25/tick, the 6th would worsen it
+    //eqPol(n) = 5e7*n against 1.5x the 2.5e8 stock: the 8th magneto crosses the line
+    expect(mag.on).toBe(7);
     expect(mag.on).toBeLessThan(energyTarget); //pollution has priority over energy
 });
 

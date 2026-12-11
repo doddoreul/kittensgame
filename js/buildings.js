@@ -1438,7 +1438,10 @@ dojo.declare("classes.managers.BuildingsManager", com.nuclearunicorn.core.TabMan
 			var deficit = res.energyCons - otherProd;
 			var target = (deficit > 0 && prodRatio > 0) ? Math.floor(deficit / (perEnergy * prodRatio)) + 1 : 0;
 
-			//pollution must stay in equilibrium: cathPollutionPerTick <= 0.
+			//the toolbar only reports "pollution is getting worse" once the equilibrium pollution
+			//passes 1.5x the current pollution or jumps a pollution level, so the cap stops just
+			//before that line instead of at cathPollutionPerTick <= 0, which lands on the first
+			//"environment is in equilibrium" stage and leaves headroom unused.
 			//pollutionRatio depends on the share of polluting energy -- that is, on the magneto
 			//count itself -- so the cap must be solved with the ratio each candidate count would
 			//produce. Using the current count makes the cap self-referential: it flips between
@@ -1448,7 +1451,9 @@ dojo.declare("classes.managers.BuildingsManager", com.nuclearunicorn.core.TabMan
 			var baseProd = game.getEffect("cathPollutionPerTickProd") - perEnergy * self.on;
 			var conProd = game.getEffect("cathPollutionPerTickCon");
 			var cathRatio = game.getEffect("cathPollutionRatio");
-			var dissipation = isFinite(bld.cathPollution) ? bld.cathPollution * bld.pollutionEffects["pollutionDissipationRatio"] : 0;
+			var pdr = bld.pollutionEffects["pollutionDissipationRatio"];
+			var pollution = bld.cathPollution;
+			var polLvl = bld.getPollutionLevel();
 
 			var pollutionCap = 0;
 			var limit = Math.min(self.val, Math.max(target, 1));
@@ -1456,7 +1461,10 @@ dojo.declare("classes.managers.BuildingsManager", com.nuclearunicorn.core.TabMan
 				var polluting = pollutingBase + perEnergy * n;
 				var total = clean + polluting;
 				var ratio = total > 0 ? 1 - (clean / total) / 2 : 1;
-				if ((baseProd + perEnergy * n) * ratio * (1 + cathRatio) + conProd > dissipation) {
+				var undiss = (baseProd + perEnergy * n) * ratio * (1 + cathRatio) + conProd;
+				//same branches as bld.getEquilibriumPollution(), fed with this candidate's output
+				var eqPol = pdr > 0 ? undiss / pdr : (undiss < 0 ? 0 : (undiss == 0 ? pollution : Infinity));
+				if (pollution * 1.5 < eqPol || bld.getPollutionLevel(eqPol) > polLvl) {
 					break;
 				}
 				pollutionCap = n;
