@@ -428,6 +428,58 @@ select>option {
     color: var(--text-color);
 }
 
+/* Energy monitor dialog (opened from the toolbar energy icon) */
+.energy-monitor {
+    width: 700px;
+    margin-top: -165px;
+    margin-left: -350px;
+    color: var(--text-color);
+}
+
+.energy-monitor-title {
+    font-weight: bold;
+    margin-bottom: 8px;
+}
+
+.energy-monitor-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 6px;
+}
+
+.energy-monitor-legend {
+    display: flex;
+    gap: 14px;
+    font-size: 12px;
+    margin-bottom: 4px;
+}
+
+.energy-monitor-legend span::before {
+    content: "● ";
+}
+
+.energy-monitor-legend .prod { color: #4caf50; }
+.energy-monitor-legend .cons { color: #e05252; }
+.energy-monitor-legend .cold { color: #4aa3ff; }
+.energy-monitor-legend .warm { color: #ff9a3c; }
+
+.energy-monitor canvas {
+    display: block;
+    max-width: 100%;
+    height: auto;
+}
+
+.energy-monitor-info {
+    min-height: 18px;
+    font-size: 12px;
+    margin-top: 4px;
+}
+
+.toolbarIcon.clickable {
+    cursor: pointer;
+}
+
 .credits {
     width: 600px;
     height: 400px;

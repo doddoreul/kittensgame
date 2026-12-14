@@ -16,11 +16,14 @@ WToolbarIconContainer = React.createClass({
         if (this.props.getTooltip){
             this.attachToolbarTooltip();
         }
+        if (this.props.onClick){
+            React.findDOMNode(this.refs.iconContainer).addEventListener("click", this.props.onClick);
+        }
     },
 
     render: function(){
         return $r("div", {
-            className:"toolbarIcon " + this.props.className,
+            className:"toolbarIcon " + this.props.className + (this.props.onClick ? " clickable" : ""),
             ref: "iconContainer"
         }, this.props.children);
     },
@@ -126,7 +129,8 @@ WToolbarEnergy = React.createClass({
         return $r(WToolbarIconContainer, {
             game: game,
             getTooltip: this.getTooltip,
-            className: "energy" + className
+            className: "energy" + className,
+            onClick: function(){ game.ui.openEnergyMonitor(); }
         },
             $r("div", {className:"energyText",
                 dangerouslySetInnerHTML: {

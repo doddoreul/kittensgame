@@ -217,6 +217,11 @@ dojo.declare("com.nuclearunicorn.game.Calendar", null, {
 	ticksPerDay: 10,
 	daysPerSeason: 100,
 	seasonsPerYear: null,
+
+	//Energy monitor: one averaged sample per season, only the last energyHistoryYears are kept
+	energyLog: [],
+	energySample: null,
+	energyHistoryYears: 20,
 	yearsPerCycle: null,
 	cyclesPerEra: null,
 	darkFutureBeginning: 40000,
@@ -305,6 +310,7 @@ dojo.declare("com.nuclearunicorn.game.Calendar", null, {
 		this.seasonsPerYear = this.seasons.length;
 		this.yearsPerCycle = this.cycleYearColors.length;
 		this.cyclesPerEra = this.cycles.length;
+		this.startEnergySample();
 	},
 
 	render: function() {
@@ -415,6 +421,7 @@ dojo.declare("com.nuclearunicorn.game.Calendar", null, {
 	},
 
 	tick: function() {
+		this.logEnergySample();
 		if (this.observeRemainingTime > 0){
 			this.observeRemainingTime--;
 			if (this.observeRemainingTime == 0){
@@ -922,6 +929,8 @@ dojo.declare("com.nuclearunicorn.game.Calendar", null, {
 	},
 
 	onNewSeason: function(){
+		//close the sample of the season that just ended, before the weather changes
+		this.flushEnergySample();
 		this.eventChance = 0;
 
 		
@@ -959,6 +968,9 @@ dojo.declare("com.nuclearunicorn.game.Calendar", null, {
 		this.game.upgrade({
 			buildings: ["pasture"]
 		});
+
+		//open the sample of the season that just began, with its weather
+		this.startEnergySample();
 	},
 
 	getMilleniaChanged: function (startYear, endYear) {
@@ -1222,7 +1234,41 @@ if (++this.cycleYear >= this.yearsPerCycle) {
 	},
 
 
+	logEnergySample: function(){
+		if (!this.energySample){
+			this.startEnergySample();
+		}
+		this.energySample.p += this.game.resPool.energyProd;
+		this.energySample.c += this.game.resPool.energyCons;
+		this.energySample.n++;
+	},
+
+	startEnergySample: function(){
+		this.energySample = { y: this.year || 0, s: this.season || 0, w: this.weather || null, p: 0, c: 0, n: 0 };
+	},
+
+	//average watts per tick for the closing season; keeps at most energyHistoryYears years
+	flushEnergySample: function(){
+		var sample = this.energySample;
+		this.energySample = null;
+		if (!sample || !sample.n){
+			return;
+		}
+		this.energyLog.push({
+			y: sample.y,
+			s: sample.s,
+			w: sample.w,
+			p: Math.round(sample.p / sample.n * 100) / 100,
+			c: Math.round(sample.c / sample.n * 100) / 100
+		});
+		var max = this.energyHistoryYears * this.seasons.length;
+		while (this.energyLog.length > max){
+			this.energyLog.shift();
+		}
+	},
+
 	resetState: function(){
+		this.energyLog = [];
 		this.year = 0;
 		this.day = 0;
 		this.season = 0;
@@ -1232,6 +1278,7 @@ if (++this.cycleYear >= this.yearsPerCycle) {
 		this.cycleYear = 0;
 		this.futureSeasonTemporalParadox = -1; //Now unused; left in to preserve backwards compatibility
 		this.observeClear();
+		this.startEnergySample();
 	},
 
 	save: function(saveData){
@@ -1244,7 +1291,8 @@ if (++this.cycleYear >= this.yearsPerCycle) {
 			cycle: this.cycle,
 			cycleYear: this.cycleYear,
 			futureSeasonTemporalParadox: this.futureSeasonTemporalParadox, //Now unused; left in to preserve backwards compatibility
-			cryptoPrice: this.cryptoPrice
+			cryptoPrice: this.cryptoPrice,
+			energyLog: this.energyLog
 		};
 	},
 
@@ -1260,7 +1308,9 @@ if (++this.cycleYear >= this.yearsPerCycle) {
 			this.cycleYear = saveData.calendar.cycleYear || 0;
 			this.futureSeasonTemporalParadox = saveData.calendar.futureSeasonTemporalParadox || -1; //Now unused; left in to preserve backwards compatibility
 			this.cryptoPrice = saveData.calendar.cryptoPrice || 1000;
+			this.energyLog = saveData.calendar.energyLog || [];
 		}
+		this.startEnergySample();
 	}
 
 });

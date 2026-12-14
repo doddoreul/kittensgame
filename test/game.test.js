@@ -937,6 +937,47 @@ test("QoL auto hunters sends one pack of 20 squads per tick while catpower allow
     village.autoHunt = false;
 });
 
+test("energy monitor logs one average per season and keeps 20 years", () => {
+    const cal = game.calendar;
+    cal.resetState();
+    cal.year = 5;
+    cal.season = 1;
+    cal.weather = "cold";
+    cal.startEnergySample();
+    game.resPool.energyProd = 100;
+    game.resPool.energyCons = 40;
+    cal.logEnergySample();
+    cal.logEnergySample();
+    cal.flushEnergySample();
+    expect(cal.energyLog.length).toBe(1);
+    expect(cal.energyLog[0]).toEqual({ y: 5, s: 1, w: "cold", p: 100, c: 40 });
+
+    //the cap drops the oldest seasons: 20 years * 4 seasons
+    cal.energyLog = [];
+    for (let i = 0; i < 100; i++) {
+        cal.year = i;
+        cal.season = 0;
+        cal.weather = null;
+        cal.startEnergySample();
+        cal.logEnergySample();
+        cal.flushEnergySample();
+    }
+    expect(cal.energyLog.length).toBe(80);
+    expect(cal.energyLog[0].y).toBe(20);
+
+    //crossing a season boundary through tick() closes and reopens the sample
+    cal.resetState();
+    game.resPool.energyProd = 50;
+    game.resPool.energyCons = 20;
+    cal.day = cal.daysPerSeason - 0.01;
+    cal.tick();
+    expect(cal.energyLog.length).toBe(1);
+    expect(cal.energyLog[0]).toEqual({ y: 0, s: 0, w: null, p: 50, c: 20 });
+    expect(cal.season).toBe(1);
+    expect(cal.energySample.s).toBe(1);
+    expect(cal.energySample.n).toBe(0);
+});
+
 test("QoL auto explore restarts the last biome only with full hp and affordable catpower", () => {
     const village = game.village;
     const map = village.map;

@@ -1173,6 +1173,182 @@ dojo.declare("classes.ui.DesktopUI", classes.ui.UISystem, {
         this.showDialog("appDiv");
     },
 
+    /* Energy monitor: seasonal production/consumption history, one point per season.
+       The log itself lives on the calendar (it owns seasons and save/load). */
+    openEnergyMonitor: function(){
+        if (!this.energyMonitorCanvas){
+            var self = this;
+            this.energyMonitorView = { years: 5, endYear: null };
+
+            var div = dojo.create("div", {
+                id: "energyMonitorDiv", className: "dialog energy-monitor", style: {display: "none"}
+            }, document.getElementById("gamePageContainer") || document.body);
+            dojo.create("a", {
+                className: "close", href: "#", innerHTML: $I("ui.close"),
+                style: {position: "absolute", top: "10px", right: "15px"}
+            }, div);
+            dojo.create("div", {className: "energy-monitor-title", innerHTML: $I("ui.energyMonitor.title")}, div);
+
+            var controls = dojo.create("div", {className: "energy-monitor-controls"}, div);
+            var prev = dojo.create("a", {href: "#", className: "link", innerHTML: "\u25C0"}, controls);
+            this.energyMonitorRange = dojo.create("span", {className: "energy-monitor-range"}, controls);
+            var next = dojo.create("a", {href: "#", className: "link", innerHTML: "\u25B6"}, controls);
+            this.energyMonitorYears = dojo.create("select", null, controls);
+            [1, 2, 5, 10, 20].forEach(function(n){
+                dojo.create("option", {value: n, innerHTML: $I("ui.energyMonitor.years", [n])}, self.energyMonitorYears);
+            });
+
+            dojo.create("div", {className: "energy-monitor-legend", innerHTML:
+                "<span class='prod'>" + $I("ui.energyMonitor.production") + "</span>" +
+                "<span class='cons'>" + $I("ui.energyMonitor.consumption") + "</span>" +
+                "<span class='cold'>" + $I("ui.energyMonitor.cold") + "</span>" +
+                "<span class='warm'>" + $I("ui.energyMonitor.warm") + "</span>"}, div);
+            this.energyMonitorCanvas = dojo.create("canvas", {width: 660, height: 260}, div);
+            this.energyMonitorInfo = dojo.create("div", {className: "energy-monitor-info"}, div);
+
+            dojo.connect(prev, "onclick", function(e){ e.preventDefault(); self.energyMonitorView.endYear--; self.renderEnergyMonitor(); });
+            dojo.connect(next, "onclick", function(e){ e.preventDefault(); self.energyMonitorView.endYear++; self.renderEnergyMonitor(); });
+            dojo.connect(this.energyMonitorYears, "onchange", function(e){ self.energyMonitorView.years = parseInt(e.target.value, 10); self.renderEnergyMonitor(); });
+            dojo.connect(this.energyMonitorCanvas, "onmousemove", function(e){ self.hoverEnergyMonitor(e); });
+        }
+        this.renderEnergyMonitor();
+        this.showDialog("energyMonitorDiv");
+    },
+
+    //seasons of the selected years, clamped to what was actually logged
+    energyMonitorPoints: function(){
+        var log = this.game.calendar.energyLog;
+        var view = this.energyMonitorView;
+        if (!log.length){
+            return [];
+        }
+        var lastYear = log[log.length - 1].y;
+        if (view.endYear === null || view.endYear > lastYear){
+            view.endYear = lastYear;
+        }
+        if (view.endYear < log[0].y){
+            view.endYear = log[0].y;
+        }
+        var startYear = Math.max(log[0].y, view.endYear - view.years + 1);
+        var points = [];
+        for (var i = 0; i < log.length; i++){
+            if (log[i].y >= startYear && log[i].y <= view.endYear){
+                points.push(log[i]);
+            }
+        }
+        this.energyMonitorRange.innerHTML = $I("ui.energyMonitor.range", [startYear, view.endYear]);
+        this.energyMonitorYears.value = view.years;
+        return points;
+    },
+
+    renderEnergyMonitor: function(){
+        var points = this.energyMonitorPoints();
+        this.energyMonitorInfo.innerHTML = points.length ? "" : $I("ui.energyMonitor.empty");
+        this.drawEnergyMonitor(points);
+    },
+
+    drawEnergyMonitor: function(points){
+        var canvas = this.energyMonitorCanvas;
+        var ctx = canvas.getContext("2d");
+        var W = canvas.width, H = canvas.height;
+        var padL = 56, padR = 10, padT = 12, padB = 40;
+        var plotW = W - padL - padR, plotH = H - padT - padB;
+
+        ctx.clearRect(0, 0, W, H);
+        if (!points.length){
+            return;
+        }
+
+        var max = 1;
+        for (var i = 0; i < points.length; i++){
+            max = Math.max(max, points[i].p, points[i].c);
+        }
+        max *= 1.1;
+
+        var x = function(idx){ return points.length === 1 ? padL + plotW / 2 : padL + plotW * idx / (points.length - 1); };
+        var y = function(val){ return padT + plotH - plotH * val / max; };
+        this.energyMonitorLayout = {padL: padL, plotW: plotW, points: points};
+
+        ctx.font = "11px sans-serif";
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "#8a8a8a";
+        for (var g = 0; g <= 4; g++){
+            var gv = max * g / 4, gy = y(gv);
+            ctx.strokeStyle = "rgba(128,128,128,0.2)";
+            ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(W - padR, gy); ctx.stroke();
+            ctx.fillText(Math.round(gv / 10) * 10 + $I("unit.watt"), padL - 6, gy);
+        }
+
+        //year separators and labels, one label per run of seasons
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        var segStart = 0;
+        for (var k = 1; k <= points.length; k++){
+            if (k === points.length || points[k].y !== points[segStart].y){
+                if (segStart > 0){
+                    var sx = x(segStart);
+                    ctx.strokeStyle = "rgba(128,128,128,0.45)";
+                    ctx.setLineDash([3, 3]);
+                    ctx.beginPath(); ctx.moveTo(sx, padT); ctx.lineTo(sx, padT + plotH); ctx.stroke();
+                    ctx.setLineDash([]);
+                }
+                ctx.fillStyle = "#8a8a8a";
+                ctx.fillText(points[segStart].y, (x(segStart) + x(k - 1)) / 2, H - padB + 20);
+                segStart = k;
+            }
+        }
+
+        //season letters and weather dot
+        for (var m = 0; m < points.length; m++){
+            var season = this.game.calendar.seasons[points[m].s];
+            ctx.fillStyle = "#8a8a8a";
+            ctx.fillText(season ? season.shortTitle : "", x(m), H - padB + 5);
+            if (points[m].w){
+                ctx.beginPath();
+                ctx.arc(x(m), H - 8, 3, 0, Math.PI * 2);
+                ctx.fillStyle = points[m].w === "cold" ? "#4aa3ff" : "#ff9a3c";
+                ctx.fill();
+            }
+        }
+
+        var drawSeries = function(key, color){
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            for (var n = 0; n < points.length; n++){
+                if (n === 0){ ctx.moveTo(x(n), y(points[n][key])); } else { ctx.lineTo(x(n), y(points[n][key])); }
+            }
+            ctx.stroke();
+            ctx.fillStyle = color;
+            for (var n2 = 0; n2 < points.length; n2++){
+                ctx.beginPath();
+                ctx.arc(x(n2), y(points[n2][key]), 2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        };
+        drawSeries("p", "#4caf50");
+        drawSeries("c", "#e05252");
+    },
+
+    hoverEnergyMonitor: function(e){
+        var layout = this.energyMonitorLayout;
+        if (!layout || !layout.points.length){
+            return;
+        }
+        var rect = this.energyMonitorCanvas.getBoundingClientRect();
+        var mx = (e.clientX - rect.left) * this.energyMonitorCanvas.width / rect.width;
+        var idx = Math.round((mx - layout.padL) / layout.plotW * (layout.points.length - 1));
+        idx = Math.max(0, Math.min(layout.points.length - 1, idx));
+
+        var point = layout.points[idx];
+        var season = this.game.calendar.seasons[point.s];
+        this.energyMonitorInfo.innerHTML = season.title + " " + point.y +
+            (point.w ? " (" + $I(point.w === "cold" ? "ui.energyMonitor.cold" : "ui.energyMonitor.warm") + ")" : "") +
+            " &mdash; " + $I("ui.energyMonitor.production") + ": " + point.p + $I("unit.watt") +
+            " / " + $I("ui.energyMonitor.consumption") + ": " + point.c + $I("unit.watt");
+    },
+
     load: function() {
         // swap to bonfire if the current tab is not visible
         var tabs = this.game.tabs;
