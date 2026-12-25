@@ -1698,6 +1698,16 @@ test("throttled ticks while the tab is hidden are banked and replayed", () => {
     expect(game.tickDeficitMs).toBe(0);
 });
 
+test("simple resources building filter keeps only non-crafted prices", () => {
+    const meta = name => game.bld.getBuildingExt(name).getMeta();
+    expect(game.bld.isSimplePriceBuilding(meta("hut"))).toBe(true); //wood
+    expect(game.bld.isSimplePriceBuilding(meta("field"))).toBe(true); //catnip
+    expect(game.bld.isSimplePriceBuilding(meta("warehouse"))).toBe(false); //beam + slab
+    expect(game.bld.isSimplePriceBuilding(meta("factory"))).toBe(false); //crafted + titanium
+    const groups = game.bld.getBuildingGroups(true).map(g => g.name);
+    expect(groups).toContain("simple");
+});
+
 test("unaffordable-but-storable buttons get the shortage state", () => {
     const controller = new classes.ui.time.ChronoforgeBtnController(game);
     game.opts.highlightUnavailable = true;

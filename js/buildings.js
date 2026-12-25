@@ -2545,6 +2545,11 @@ dojo.declare("classes.managers.BuildingsManager", com.nuclearunicorn.core.TabMan
 				buildings: []
 			});
 			groupsArr.push({
+				name: "simple",
+				title: $I("ui.filter.simple"),
+				buildings: []
+			});
+			groupsArr.push({
 				name: "allEnabled",
 				title: $I("ui.filter.enabled"),
 				buildings: []
@@ -2634,6 +2639,20 @@ dojo.declare("classes.managers.BuildingsManager", com.nuclearunicorn.core.TabMan
 
 		return autoProdRatio;
 		//This function must stay atm for Steel Plants
+	},
+
+	/**
+	 * True when every price is a resource produced directly (wood included), not a workshop craft.
+	 */
+	isSimplePriceBuilding: function(bld){
+		var prices = bld.prices || [];
+		for (var i = 0; i < prices.length; i++){
+			var res = this.game.resPool.get(prices[i].name);
+			if (res && this.game.resPool.isNormalCraftableResource(res)){
+				return false;
+			}
+		}
+		return true;
 	},
 
 	/**
@@ -3694,7 +3713,7 @@ dojo.declare("com.nuclearunicorn.game.ui.tab.BuildingsModern", com.nuclearunicor
 	activeGroup: null,
 
 	//Filters pulling their buildings from every group instead of just their own, see getBuildingGroups
-	aggregateGroups: ["all", "available", "allEnabled", "togglable", "iw"],
+	aggregateGroups: ["all", "available", "simple", "allEnabled", "togglable", "iw"],
 
 	constructor: function(tabName){
 		this.bldGroups = [];
@@ -3803,6 +3822,9 @@ dojo.declare("com.nuclearunicorn.game.ui.tab.BuildingsModern", com.nuclearunicor
 
 		for (var i = 0; i < buildings.length; i++){
 			var bld = this.game.bld.getBuildingExt(buildings[i]).getMeta();
+			if (this.activeGroup == "simple" && !this.game.bld.isSimplePriceBuilding(bld)){
+				continue;
+			}
 
 			var btn = null;
 			if (typeof(bld.stages) == "object"){

@@ -1833,6 +1833,7 @@
     "ui.filter.available": "Disponible",
     "ui.filter.enabled": "Activé",
     "ui.filter.ironWill": "VF",
+    "ui.filter.simple": "Ressources simples",
     "ui.filter.togglable": "Activable",
     "ui.kgnet.login": "Connexion",
     "ui.kgnet.logout": "Se déconnecter",
