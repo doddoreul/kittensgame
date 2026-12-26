@@ -937,6 +937,33 @@ test("QoL auto hunters sends one pack of 20 squads per tick while catpower allow
     village.autoHunt = false;
 });
 
+test("QoL auto promote spends gold on eligible kittens only when enabled", () => {
+    const village = game.village;
+    game.village.sim.addKitten();
+    const kitten = game.village.sim.kittens[0];
+    kitten.rank = 0;
+    kitten.exp = 500;
+    village.leader = kitten;
+    game.workshop.get("register").researched = true;
+    game.resPool.get("gold").value = 1000;
+    game.opts.enableQoL = true;
+    village.autoPromote = true;
+
+    village.update();
+    expect(kitten.rank).toBe(1);
+    expect(game.resPool.get("gold").value).toBe(975);
+
+    game.opts.enableQoL = false;
+    kitten.rank = 1;
+    kitten.exp = 1000;
+    game.resPool.get("gold").value = 1000;
+    village.update();
+    expect(kitten.rank).toBe(1);
+
+    village.autoPromote = false;
+    village.leader = null;
+});
+
 test("energy monitor logs one average per season and keeps 20 years", () => {
     const cal = game.calendar;
     cal.resetState();

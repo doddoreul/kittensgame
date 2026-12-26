@@ -1935,6 +1935,7 @@
     "village.autoFestival": "Festival auto",
     "village.autoHunt": "Chasseurs auto (x20)",
     "village.autoExplore": "Exploration auto",
+    "village.autoPromote": "Promouvoir les chatons automatiquement",
     "trade.autoCaravan": "Convoits automatiques (x20)",
     "trade.autoEmbassy": "Achat d'ambassade automatique",
     "ui.option.hodl.tip": "Utiliser une valeur dynamique du b-coin",

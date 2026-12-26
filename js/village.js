@@ -4,6 +4,7 @@ dojo.declare("classes.managers.VillageManager", com.nuclearunicorn.core.TabManag
 	autoFestival: false,
 	autoHunt: false,
 	autoExplore: false,
+	autoPromote: false,
 
 	maxKittens: 0,
 
@@ -482,6 +483,14 @@ dojo.declare("classes.managers.VillageManager", com.nuclearunicorn.core.TabManag
 			}
 		}
 
+		//QoL: auto promote kittens while the leader can and gold allows (same gate as the promote button).
+		if (this.autoPromote && this.game.opts.enableQoL && !this.game.isPaused && !this.game.isReadOnly()
+			&& this.game.calendar.day >= 0 && !this.game.catchUpRemaining
+			&& this.leader && this.canHaveLeaderOrPromote()
+			&& this.game.resPool.get("gold").value >= 25) {
+			this._promoteKittensInternal();
+		}
+
 		//calculate kittens
 		var kittensPerTick = this.calculateKittensPerTick();
 
@@ -935,7 +944,8 @@ dojo.declare("classes.managers.VillageManager", com.nuclearunicorn.core.TabManag
 			loadouts: loadouts,
 			autoFestival: this.autoFestival,
 			autoHunt: this.autoHunt,
-			autoExplore: this.autoExplore
+			autoExplore: this.autoExplore,
+			autoPromote: this.autoPromote
 		};
 	},
 
@@ -993,6 +1003,7 @@ dojo.declare("classes.managers.VillageManager", com.nuclearunicorn.core.TabManag
 			this.autoFestival = saveData.village.autoFestival || false;
 			this.autoHunt = saveData.village.autoHunt || false;
 			this.autoExplore = saveData.village.autoExplore || false;
+			this.autoPromote = saveData.village.autoPromote || false;
 
 			var loadouts = saveData.village.loadouts;
 			this.loadoutController.loadouts = [];
@@ -6203,6 +6214,15 @@ dojo.declare("com.nuclearunicorn.game.ui.tab.Village", com.nuclearunicorn.game.u
 		promoteKittensBtn.render(controlsTd);
 		this.promoteKittensBtn = promoteKittensBtn;
 
+		//QoL: auto promote checkboxes
+		var autoPromoteDiv = dojo.create("div", {style:{paddingTop:"4px"}}, controlsTd);
+		var autoPromoteCheckbox = dojo.create("input", {type:"checkbox", id:"autoPromote"}, autoPromoteDiv);
+		dojo.create("label", {for:"autoPromote", innerHTML: " " + $I("village.autoPromote")}, autoPromoteDiv);
+		dojo.connect(autoPromoteCheckbox, "onclick", this, function(){
+			this.game.village.autoPromote = autoPromoteCheckbox.checked;
+		});
+		this.autoPromoteCheckbox = autoPromoteCheckbox;
+
 		//redeemGift
 		//var config = new classes.KGConfig();
 		var redeemGiftBtn = new com.nuclearunicorn.game.ui.ButtonModern({
@@ -6244,6 +6264,10 @@ dojo.declare("com.nuclearunicorn.game.ui.tab.Village", com.nuclearunicorn.game.u
 		if (this.autoHuntCheckbox) {
 			this.autoHuntCheckbox.parentNode.style.display = this.game.opts.enableQoL ? "" : "none";
 			this.autoHuntCheckbox.checked = this.game.village.autoHunt;
+		}
+		if (this.autoPromoteCheckbox) {
+			this.autoPromoteCheckbox.parentNode.style.display = this.game.opts.enableQoL ? "" : "none";
+			this.autoPromoteCheckbox.checked = this.game.village.autoPromote;
 		}
 
 		if (this.tdTop){
