@@ -853,6 +853,40 @@ test("QoL magneto automation: fills the energy gap only and never grows pollutio
     expect(mag.on).toBe(1);
 });
 
+test("QoL magneto automation hysteresis survives season rollover", () => {
+    const mag = game.bld.get("magneto");
+    const res = game.resPool;
+    const bld = game.bld;
+
+    mag.unlocked = true;
+    mag.val = 10;
+    mag.on = 0;
+    mag.isAutomationEnabled = true;
+    game.opts.enableQoL = true;
+    res.get("oil").value = 1000;
+    bld.pollutionEffects.pollutionDissipationRatio = 0.01;
+    bld.cathPollution = 1e9;
+    res.energyProd = 0;
+    res.energyCons = 30;
+
+    game.calendar.year = 0;
+    game.calendar.season = 0;
+    game.calendar.day = 99.5;
+    mag.autoPendingSinceDay = null;
+    mag.action(mag, game);
+    expect(mag.on).toBe(0);
+
+    //next season: the wait is measured in absolute days (pending 99.5, one day later = 100.5)
+    game.calendar.season = 1;
+    game.calendar.day = 0.4;
+    mag.action(mag, game);
+    expect(mag.on).toBe(0);
+
+    game.calendar.day = 0.6;
+    mag.action(mag, game);
+    expect(mag.on).toBe(Math.floor(30 / (5 * res.getEnergyProductionRatio())) + 1);
+});
+
 test("QoL magneto A/Off link survives isAutomationEnabled stored as null", () => {
     const mag = game.bld.get("magneto");
     mag.val = 150;

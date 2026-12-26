@@ -1478,12 +1478,16 @@ dojo.declare("classes.managers.BuildingsManager", com.nuclearunicorn.core.TabMan
 			target = Math.min(target, pollutionCap);
 			target = Math.max(0, Math.min(target, self.val));
 
-			//hysteresis: a magneto only switches ON once the need has held for a full game day
+			//hysteresis: a magneto only switches ON once the need has held for a full game day.
+			//calendar.day wraps to 0 every season: compare an absolute day or a pending flag set
+			//late in a season never expires.
+			var cal = game.calendar;
+			var nowDay = (cal.year * cal.seasonsPerYear + cal.season) * cal.daysPerSeason + cal.day;
 			if (target > self.on) {
 				if (self.autoPendingSinceDay == null) {
-					self.autoPendingSinceDay = game.calendar.day;
+					self.autoPendingSinceDay = nowDay;
 				}
-				if (game.calendar.day - self.autoPendingSinceDay < 1) {
+				if (nowDay - self.autoPendingSinceDay < 1) {
 					target = self.on;
 				}
 			} else {
@@ -1492,6 +1496,7 @@ dojo.declare("classes.managers.BuildingsManager", com.nuclearunicorn.core.TabMan
 
 			if (target != self.on) {
 				self.on = target;
+				self.autoPendingSinceDay = null;
 				//writing .on directly skips calculateEffects()/updateCaches()
 				game.upgrade({ buildings: ["magneto"] });
 			}
