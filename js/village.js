@@ -5,6 +5,7 @@ dojo.declare("classes.managers.VillageManager", com.nuclearunicorn.core.TabManag
 	autoHunt: false,
 	autoExplore: false,
 	autoPromote: false,
+	autoUpgradeHQ: false,
 
 	maxKittens: 0,
 
@@ -569,6 +570,17 @@ dojo.declare("classes.managers.VillageManager", com.nuclearunicorn.core.TabManag
 			}
 		}
 
+		//QoL: auto upgrade HQ at the same manpower price as the upgrade button
+		if (this.autoUpgradeHQ && this.game.opts.enableQoL && !this.game.isPaused && !this.game.isReadOnly()
+			&& this.game.calendar.day >= 0 && !this.game.catchUpRemaining) {
+			var hqCost = 250 * Math.pow(1.25, this.map.hqLevel);
+			var hqManpower = this.game.resPool.get("manpower");
+			if (hqManpower && !hqManpower.isLocked && hqManpower.value >= hqCost) {
+				this.game.resPool.payPrices([{ name: "manpower", val: hqCost }]);
+				this.map.hqLevel++;
+			}
+		}
+
 		this.map.update();
 
 		//Fix rare edge cases with unusual (but valid!) methods of unlocking this tab not working
@@ -945,7 +957,8 @@ dojo.declare("classes.managers.VillageManager", com.nuclearunicorn.core.TabManag
 			autoFestival: this.autoFestival,
 			autoHunt: this.autoHunt,
 			autoExplore: this.autoExplore,
-			autoPromote: this.autoPromote
+			autoPromote: this.autoPromote,
+			autoUpgradeHQ: this.autoUpgradeHQ
 		};
 	},
 
@@ -1004,6 +1017,7 @@ dojo.declare("classes.managers.VillageManager", com.nuclearunicorn.core.TabManag
 			this.autoHunt = saveData.village.autoHunt || false;
 			this.autoExplore = saveData.village.autoExplore || false;
 			this.autoPromote = saveData.village.autoPromote || false;
+			this.autoUpgradeHQ = saveData.village.autoUpgradeHQ || false;
 
 			var loadouts = saveData.village.loadouts;
 			this.loadoutController.loadouts = [];
@@ -3287,6 +3301,15 @@ dojo.declare("classes.village.ui.MapOverviewWgt", [mixin.IChildrenAware, mixin.I
 			this.game.village.autoExplore = autoExploreCheckbox.checked;
 		});
 		this.autoExploreCheckbox = autoExploreCheckbox;
+
+		//QoL: auto upgrade HQ checkbox
+		var autoUpgradeHQDiv = dojo.create("div", {style:{paddingTop:"4px"}}, btnsContainer);
+		var autoUpgradeHQCheckbox = dojo.create("input", {type:"checkbox", id:"autoUpgradeHQ"}, autoUpgradeHQDiv);
+		dojo.create("label", {for:"autoUpgradeHQ", innerHTML: " " + $I("village.autoUpgradeHQ")}, autoUpgradeHQDiv);
+		dojo.connect(autoUpgradeHQCheckbox, "onclick", this, function(){
+			this.game.village.autoUpgradeHQ = autoUpgradeHQCheckbox.checked;
+		});
+		this.autoUpgradeHQCheckbox = autoUpgradeHQCheckbox;
 		//----------------------
 
 		var maps = map.maps;
@@ -3456,6 +3479,10 @@ dojo.declare("classes.village.ui.MapOverviewWgt", [mixin.IChildrenAware, mixin.I
 		if (this.autoExploreCheckbox) {
 			this.autoExploreCheckbox.parentNode.style.display = this.game.opts.enableQoL ? "" : "none";
 			this.autoExploreCheckbox.checked = this.game.village.autoExplore;
+		}
+		if (this.autoUpgradeHQCheckbox) {
+			this.autoUpgradeHQCheckbox.parentNode.style.display = this.game.opts.enableQoL ? "" : "none";
+			this.autoUpgradeHQCheckbox.checked = this.game.village.autoUpgradeHQ;
 		}
 
 		this.inherited(arguments);

@@ -964,6 +964,26 @@ test("QoL auto promote spends gold on eligible kittens only when enabled", () =>
     village.leader = null;
 });
 
+test("QoL auto upgrade HQ spends manpower at the button price only when enabled", () => {
+    const village = game.village;
+    game.opts.enableQoL = true;
+    village.autoUpgradeHQ = true;
+    game.resPool.get("manpower").value = 1000;
+    village.map.hqLevel = 0;
+
+    village.update();
+    expect(village.map.hqLevel).toBe(1);
+    expect(game.resPool.get("manpower").value).toBeCloseTo(750, 6);
+
+    game.opts.enableQoL = false;
+    game.resPool.get("manpower").value = 1000;
+    village.update();
+    expect(village.map.hqLevel).toBe(1);
+
+    village.autoUpgradeHQ = false;
+    village.map.hqLevel = 0;
+});
+
 test("energy monitor logs one average per season and keeps 20 years", () => {
     const cal = game.calendar;
     cal.resetState();
