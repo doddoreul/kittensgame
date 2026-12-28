@@ -1982,6 +1982,8 @@
     "ui.option.legacy.map.tip": "Shows the biome map panel on the village tab. Exploration unlocks with Archery; disabled by default.",
     "ui.option.keep.one.kitten.per.job": "Keep at least 1 kitten per job",
     "ui.option.keep.one.kitten.per.job.tip": "Prevents unassigning the last kitten of a job (so no job ever drops to 0).",
+    "ui.option.protect.leader": "Do not kill the village leader",
+    "ui.option.protect.leader.tip": "Pauses the game automatically when catnip is about to run out while a village leader is appointed.",
     "ui.option.hide.bgimage": "Hide background image <i>(for color schemes where applicable)</i>",
     "ui.option.tooltips.right": "Move tooltips in right column",
     "ui.option.more": "More...",

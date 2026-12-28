@@ -3038,7 +3038,9 @@ var GamePage = dojo.declare("com.nuclearunicorn.game.ui.GamePage", null, {
 		}
 		var pauseBtn = dojo.byId("pauseBtn");
 		this.isPaused = !this.isPaused;
-		pauseBtn.innerHTML = this.isPaused ? $I("ui.unpause") : $I("ui.pause");
+		if (pauseBtn) {
+			pauseBtn.innerHTML = this.isPaused ? $I("ui.unpause") : $I("ui.pause");
+		}
 
 		if (this.isPaused){
 			this.pauseTimestamp = Date.now();

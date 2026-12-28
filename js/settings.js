@@ -102,6 +102,11 @@ dojo.declare("classes.managers.SettingsManager", com.nuclearunicorn.core.TabMana
 		label: $I("ui.option.keep.one.kitten.per.job"),
 		tooltip: $I("ui.option.keep.one.kitten.per.job.tip")
 	}, {
+		name: "protectLeader",
+		defaultValue: false,
+		label: $I("ui.option.protect.leader"),
+		tooltip: $I("ui.option.protect.leader.tip")
+	}, {
 		name: "hideBGImage",
 		defaultValue: false,
 		label: $I("ui.option.hide.bgimage"),

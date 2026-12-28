@@ -1067,6 +1067,31 @@ test("energy monitor logs one average per season and keeps 20 years", () => {
     expect(cal.energySample.n).toBe(0);
 });
 
+test("protectLeader pauses the game before catnip starvation can kill the village leader", () => {
+    const village = game.village;
+    const catnip = game.resPool.get("catnip");
+    game.opts.protectLeader = true;
+    catnip.value = 0;
+    catnip.perTickCached = -1;
+
+    village.sim.addKitten();
+    const leader = village.sim.kittens[0];
+    village.makeLeader(leader);
+    const kittensBefore = village.sim.getKittens();
+
+    village.update();
+    expect(game.isPaused).toBe(true);
+    expect(village.sim.getKittens()).toBe(kittensBefore);
+    expect(village.leader).toBe(leader);
+
+    //without a leader, the option does not pause and starvation proceeds normally
+    game.isPaused = false;
+    village.removeLeader();
+    village.update();
+    expect(game.isPaused).toBe(false);
+    expect(village.sim.getKittens()).toBeLessThan(kittensBefore);
+});
+
 test("QoL auto explore restarts the last biome only with full hp and a third of catpower available", () => {
     const village = game.village;
     const map = village.map;

@@ -1919,6 +1919,8 @@
     "ui.option.legacy.map.tip": "Affiche le panneau de la carte sur l'onglet Village. L'exploration se débloque avec Archerie ; désactivé par défaut.",
     "ui.option.keep.one.kitten.per.job": "Garder au moins 1 chaton par métier",
     "ui.option.keep.one.kitten.per.job.tip": "Empêche de retirer le dernier chaton d'un métier (aucun métier ne tombe à 0).",
+    "ui.option.protect.leader": "Ne pas tuer le chef du village",
+    "ui.option.protect.leader.tip": "Met le jeu en pause automatiquement quand l'herbe à chat risque de s'épuiser alors qu'un chef du village est nommé.",
     "ui.option.hide.bgimage": "Masquer l'image d'arrière-plan <i>(pour les thèmes concernés)</i>",
     "ui.option.tooltips.right": "Déplacer les info-bulles dans la colonne de droite",
     "ui.option.more": "Plus...",

@@ -504,7 +504,13 @@ dojo.declare("classes.managers.VillageManager", com.nuclearunicorn.core.TabManag
 		var catnipVal = this.game.resPool.get("catnip").value;
 		var resDiff = catnipVal + catnipPerTick;
 
-		if (this.sim.getKittens() > 0){
+		//QoL: option to freeze the game before starvation can kill the village leader
+		var protectLeaderFromStarvation = this.game.opts.protectLeader && this.leader && resDiff < 0;
+		if (protectLeaderFromStarvation && !this.game.isPaused) {
+			this.game.togglePause();
+		}
+
+		if (this.sim.getKittens() > 0 && !protectLeaderFromStarvation){
 			if (resDiff < 0 || this.game.challenges.isActive("winterIsComing") && this.sim.getKittens() > this.sim.maxKittens && this.game.calendar.weather == "cold") {
 
 				var starvedKittens = Math.abs(Math.round(resDiff));
