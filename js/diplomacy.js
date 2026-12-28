@@ -628,7 +628,8 @@ dojo.declare("classes.managers.DiplomacyManager", null, {
 			this.autoAction = true;
 			this.game.console.silent = true;
 			try {
-				if (!this.autoTradeCooldown) {
+				var autoTradeManpower = this.game.resPool.get("manpower");
+				if (!this.autoTradeCooldown && autoTradeManpower.value > (autoTradeManpower.maxValue || 0) * 0.5) {
 					var traded = false;
 					for (var ai = 0; ai < this.races.length; ai++) {
 						var autoRace = this.races[ai];

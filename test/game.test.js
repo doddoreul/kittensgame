@@ -769,7 +769,7 @@ test("QoL parallel queue buys every affordable entry in one tick", () => {
     game.opts.enableQoL = saved.qol;
 });
 
-test("QoL auto trade: one batch per game day, and it leaves the undo slot alone", () => {
+test("QoL auto trade: one batch per game day above half catpower, and it leaves the undo slot alone", () => {
     const dip = game.diplomacy;
     const race = dip.get("lizards");
     race.unlocked = true;
@@ -777,7 +777,8 @@ test("QoL auto trade: one batch per game day, and it leaves the undo slot alone"
     game.opts.enableQoL = true;
 
     game.resPool.get("gold").value = 1e9;
-    game.resPool.get("manpower").value = 1e9;
+    game.resPool.get("manpower").maxValue = 2000;
+    game.resPool.get("manpower").value = 2000;
     game.resPool.get(race.buys[0].name).value = 1e9;
 
     const marker = { sentinel: true };
@@ -792,6 +793,13 @@ test("QoL auto trade: one batch per game day, and it leaves the undo slot alone"
     const afterFirst = game.resPool.get("manpower").value;
     dip.update();
     expect(game.resPool.get("manpower").value).toBe(afterFirst); //cooldown blocks the second batch
+
+    //at or below half catpower, no new batch is sent
+    dip.autoTradeCooldown = 0;
+    game.resPool.get("manpower").value = 1000;
+    dip.update();
+    expect(dip.autoTradeCooldown).toBe(0);
+    expect(game.resPool.get("manpower").value).toBe(1000);
 });
 
 test("Legacy bldData favorites are migrated into game.favorites", () => {
