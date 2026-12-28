@@ -559,13 +559,14 @@ dojo.declare("classes.managers.VillageManager", com.nuclearunicorn.core.TabManag
 		this.actionAmbassadors(1);
 
 		//QoL: auto explore, sends the squad back to the last biome once hp is
-		//full again and the first tick is affordable (same start as the fast-explore link)
+		//full again and at least a third of catpower is available
 		if (this.autoExplore && this.game.opts.enableQoL && !this.game.isPaused && !this.game.isReadOnly()
 			&& this.game.calendar.day >= 0 && !this.game.catchUpRemaining) {
 			var exploredMap = this.map;
+			var autoExploreManpower = this.game.resPool.get("manpower");
 			if (exploredMap.lastBiome && !exploredMap.currentBiome
 				&& exploredMap.squad.hp >= exploredMap.getMaxHP()
-				&& this.game.resPool.get("manpower").value >= exploredMap.getExplorationCost()) {
+				&& autoExploreManpower.value >= Math.max(exploredMap.getExplorationCost(), (autoExploreManpower.maxValue || 0) / 3)) {
 				exploredMap.currentBiome = exploredMap.lastBiome;
 			}
 		}

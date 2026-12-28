@@ -1059,7 +1059,7 @@ test("energy monitor logs one average per season and keeps 20 years", () => {
     expect(cal.energySample.n).toBe(0);
 });
 
-test("QoL auto explore restarts the last biome only with full hp and affordable catpower", () => {
+test("QoL auto explore restarts the last biome only with full hp and a third of catpower available", () => {
     const village = game.village;
     const map = village.map;
     const manpower = game.resPool.get("manpower");
@@ -1069,6 +1069,7 @@ test("QoL auto explore restarts the last biome only with full hp and affordable 
     map.lastBiome = "village"; //faunaPenalty 0, so nothing can knock the squad out
     map.hqLevel = 5;
     map.energy = 100;
+    manpower.maxValue = 300;
     manpower.value = 1000;
     map.squad.hp = map.getMaxHP();
 
@@ -1082,11 +1083,16 @@ test("QoL auto explore restarts the last biome only with full hp and affordable 
     expect(map.currentBiome).toBe(null);
 
     map.squad.hp = map.getMaxHP();
-    manpower.value = 0;
+    manpower.value = 99; // below a third of max catpower, even though a tick is affordable
     village.update();
     expect(map.currentBiome).toBe(null);
 
+    manpower.value = manpower.maxValue / 3;
+    village.update();
+    expect(map.currentBiome).toBe("village");
+
     //the QoL master switch still gates it
+    map.currentBiome = null;
     manpower.value = 1000;
     game.opts.enableQoL = false;
     village.update();
