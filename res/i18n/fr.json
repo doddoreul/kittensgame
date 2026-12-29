@@ -1892,7 +1892,7 @@
     "ui.queue.link": "File",
     "ui.favorites.link": "Favoris",
     "ui.favorites.empty": "Aucun favori pour l'instant",
-    "ui.consumption.link": "Consommation",
+    "ui.consumption.link": "Conso",
     "ui.consumption.empty": "Aucun consommateur connu pour cette ressource",
     "ui.consumption.kittens": "Chatons (faim)",
     "ui.consumption.engineers": "Ingénieurs (artisanat)",
