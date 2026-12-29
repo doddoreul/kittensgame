@@ -1960,6 +1960,7 @@
     "village.autoPromote": "Promouvoir les chatons automatiquement",
     "village.autoUpgradeHQ": "Améliorer le QG auto",
     "trade.autoCaravan": "Convoits automatiques (x20)",
+    "trade.emergencyCaravan": "Convoit d'urgence",
     "trade.autoEmbassy": "Achat d'ambassade automatique",
     "ui.option.hodl.tip": "Utiliser une valeur dynamique du b-coin",
     "ui.option.qol": "Améliorations QoL",

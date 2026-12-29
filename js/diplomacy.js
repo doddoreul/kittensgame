@@ -15,6 +15,7 @@ dojo.declare("classes.managers.DiplomacyManager", null, {
 	nonRandomTrades: 0, //Way to prevent using the undo feature to exploit RNG
 	autoTrades: {},
 	autoEmbassies: {},
+	emergencyTrades: {},
 	//one batch per in-game day instead of one per tick
 	autoTradeCooldown: 0,
 	autoEmbassyCooldown: 0,
@@ -429,7 +430,8 @@ dojo.declare("classes.managers.DiplomacyManager", null, {
 				"name", "embassyLevel", "unlocked", "collapsed", "energy", "duration", "pinned"
 			]),
 			autoTrades: this.autoTrades,
-			autoEmbassies: this.autoEmbassies
+			autoEmbassies: this.autoEmbassies,
+			emergencyTrades: this.emergencyTrades
 		};
 		if (this.get("leviathans").autoPinned) {
 			saveData.diplomacy.autoPinLeviathans = true;
@@ -442,6 +444,7 @@ dojo.declare("classes.managers.DiplomacyManager", null, {
 			this.get("leviathans").autoPinned = saveData.diplomacy.autoPinLeviathans || false;
 			this.autoTrades = saveData.diplomacy.autoTrades || {};
 			this.autoEmbassies = saveData.diplomacy.autoEmbassies || {};
+			this.emergencyTrades = saveData.diplomacy.emergencyTrades || {};
 		}
 		this.nonRandomTrades = 0; //Don't preserve this in the save-state (has very little meaningful gameplay value)
 		this.nonRandomResetDays = 0;
@@ -1101,6 +1104,37 @@ dojo.declare("classes.managers.DiplomacyManager", null, {
 
 	tradeAll: function(race){
 		this.tradeMultiple(race, this.getMaxTradeAmt(race));
+	},
+
+	/**
+	 * QoL emergency trade: sharks sell catnip, so when the village leader is about
+	 * to starve, spend as many caravans as we can afford. Must also work during
+	 * catch-up replays, where regular QoL automations stay disabled.
+	 * @returns {number} the number of caravans sent, 0 if nothing was done
+	 */
+	sendEmergencyCaravans: function(){
+		if (!this.game.opts.enableQoL || this.game.isReadOnly()) {
+			return 0;
+		}
+		var race = this.get("sharks");
+		if (!race || !race.unlocked || !this.emergencyTrades[race.name]) {
+			return 0;
+		}
+		var maxAmt = this.getMaxTradeAmt(race);
+		if (!maxAmt || maxAmt <= 0) {
+			return 0;
+		}
+		var previousAutoAction = this.autoAction;
+		var previousSilent = this.game.console.silent;
+		this.autoAction = true;
+		this.game.console.silent = true;
+		try {
+			this.tradeMultiple(race, maxAmt);
+		} finally {
+			this.autoAction = previousAutoAction;
+			this.game.console.silent = previousSilent;
+		}
+		return maxAmt;
 	},
 
 	/**
@@ -2221,6 +2255,24 @@ dojo.declare("com.nuclearunicorn.game.ui.tab.Diplomacy", com.nuclearunicorn.game
 			}, race, autoEmbCheckbox));
 			racePanel.autoEmbassyCheckbox = autoEmbCheckbox;
 
+			//QoL: emergency caravans for sharks (they sell catnip, not buy it)
+			if (race.name === "sharks") {
+				var emergencyDiv = dojo.create("div", {style:{marginTop:"4px"}}, rightColumn);
+				var emergencyCheckbox = dojo.create("input", {
+					type:"checkbox",
+					id:"emergencyTrade_" + race.name,
+					checked: !!this.game.diplomacy.emergencyTrades[race.name]
+				}, emergencyDiv);
+				dojo.create("label", {
+					"for":"emergencyTrade_" + race.name,
+					innerHTML: " " + $I("trade.emergencyCaravan")
+				}, emergencyDiv);
+				dojo.connect(emergencyCheckbox, "onclick", this, dojo.partial(function(r, checkbox){
+					this.game.diplomacy.emergencyTrades[r.name] = checkbox.checked;
+				}, race, emergencyCheckbox));
+				racePanel.emergencyTradeCheckbox = emergencyCheckbox;
+			}
+
 			if (racePanel.buyBcoin && racePanel.sellBcoin) {
 				var tradePanel = dojo.create("div", {className:"crypto-trade" /*, style:{display:"none"}*/ }, null);
 				dojo.place(tradePanel, rightColumn, "last");
@@ -2291,6 +2343,10 @@ dojo.declare("com.nuclearunicorn.game.ui.tab.Diplomacy", com.nuclearunicorn.game
 			if (rp.autoEmbassyCheckbox) {
 				rp.autoEmbassyCheckbox.parentNode.style.display = this.game.opts.enableQoL ? "" : "none";
 				rp.autoEmbassyCheckbox.checked = !!this.game.diplomacy.autoEmbassies[rp.race.name];
+			}
+			if (rp.emergencyTradeCheckbox) {
+				rp.emergencyTradeCheckbox.parentNode.style.display = this.game.opts.enableQoL ? "" : "none";
+				rp.emergencyTradeCheckbox.checked = !!this.game.diplomacy.emergencyTrades[rp.race.name];
 			}
 			//the purchase itself lives in DiplomacyManager.update(): it must run even
 			//when this tab is not the active one (updateTabs only refreshes the active tab)

@@ -2023,6 +2023,7 @@
     "village.autoPromote": "Auto-promote kittens",
     "village.autoUpgradeHQ": "Auto upgrade HQ",
     "trade.autoCaravan": "Auto caravan (x20)",
+    "trade.emergencyCaravan": "Emergency caravan",
     "trade.autoEmbassy": "Auto embassy purchase",
     "ui.option.hodl.tip": "Use dynamic b-coin value",
     "ui.option.qol": "Quality of Life improvements",

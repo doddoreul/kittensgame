@@ -1143,6 +1143,46 @@ test("protectLeader pauses the game before catnip starvation can kill the villag
     expect(village.sim.getKittens()).toBeLessThan(kittensBefore);
 });
 
+test("protectLeader sends max emergency shark caravans before pausing, even during catch-up", () => {
+    const village = game.village;
+    const dip = game.diplomacy;
+    const catnip = game.resPool.get("catnip");
+    const sharks = dip.get("sharks");
+    const saved = {
+        qol: game.opts.enableQoL,
+        protectLeader: game.opts.protectLeader,
+        emergency: dip.emergencyTrades.sharks
+    };
+
+    game.opts.enableQoL = true;
+    game.opts.protectLeader = true;
+    dip.emergencyTrades.sharks = true;
+    sharks.unlocked = true;
+    game.resPool.get("gold").value = 1000;
+    game.resPool.get("manpower").maxValue = 1000;
+    game.resPool.get("manpower").value = 1000;
+    game.resPool.get("iron").value = 1000;
+    catnip.unlocked = true;
+    catnip.value = 0;
+    catnip.perTickCached = -1;
+
+    village.sim.addKitten();
+    const leader = village.sim.kittens[0];
+    village.makeLeader(leader);
+
+    game.catchUpRemaining = 5;
+    village.update();
+    expect(game.isPaused).toBe(false);
+    expect(village.sim.getKittens()).toBe(1);
+    expect(village.leader).toBe(leader);
+    expect(catnip.value).toBeGreaterThan(0);
+
+    game.catchUpRemaining = 0;
+    game.opts.enableQoL = saved.qol;
+    game.opts.protectLeader = saved.protectLeader;
+    dip.emergencyTrades.sharks = saved.emergency;
+});
+
 test("QoL auto explore restarts the last biome only with full hp and a third of catpower available", () => {
     const village = game.village;
     const map = village.map;

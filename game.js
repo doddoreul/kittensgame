@@ -3007,11 +3007,12 @@ var GamePage = dojo.declare("com.nuclearunicorn.game.ui.GamePage", null, {
 			var race = this.diplomacy.races[ri];
 			if (!race.unlocked) { continue; }
 			anyRaceUnlocked = true;
-			if (this.diplomacy.autoTrades[race.name]) { anyAutoTrade = true; }
+			var raceAutoTrade = this.diplomacy.autoTrades[race.name] || this.diplomacy.emergencyTrades[race.name];
+			if (raceAutoTrade) { anyAutoTrade = true; }
 
 			if (race.buys && race.buys[0] && race.buys[0].name === resName) {
 				addRow("trade-" + race.name, $I("ui.consumption.tradeRace", [race.title]),
-					autoActive(this.diplomacy.autoTrades[race.name]));
+					autoActive(raceAutoTrade));
 			}
 			if (race.embassyPrices) {
 				for (var epi = 0; epi < race.embassyPrices.length; epi++) {

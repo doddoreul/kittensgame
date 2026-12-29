@@ -504,8 +504,15 @@ dojo.declare("classes.managers.VillageManager", com.nuclearunicorn.core.TabManag
 		var catnipVal = this.game.resPool.get("catnip").value;
 		var resDiff = catnipVal + catnipPerTick;
 
-		//QoL: option to freeze the game before starvation can kill the village leader
+		//QoL: option to freeze the game before starvation can kill the village leader.
+		//First try the emergency shark caravans (catnip sellers) before giving up.
 		var protectLeaderFromStarvation = this.game.opts.protectLeader && this.leader && resDiff < 0;
+		if (protectLeaderFromStarvation) {
+			this.game.diplomacy.sendEmergencyCaravans();
+			catnipVal = this.game.resPool.get("catnip").value;
+			resDiff = catnipVal + catnipPerTick;
+			protectLeaderFromStarvation = resDiff < 0;
+		}
 		if (protectLeaderFromStarvation && !this.game.isPaused) {
 			this.game.togglePause();
 		}
