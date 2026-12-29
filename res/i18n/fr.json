@@ -1890,6 +1890,8 @@
     "ui.undo.religion.refine": "Annuler l'affinage de {0} {1} en {2} {3}.",
     "ui.undo.workshop.craft": "Annuler la fabrication de {0} {1}.",
     "ui.queue.link": "File",
+    "ui.favorites.link": "Favoris",
+    "ui.favorites.empty": "Aucun favori pour l'instant",
     "ui.close": "fermer",
     "ui.energyMonitor.title": "Moniteur d'énergie",
     "ui.energyMonitor.production": "Production",

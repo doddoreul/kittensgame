@@ -2907,6 +2907,61 @@ var GamePage = dojo.declare("com.nuclearunicorn.game.ui.GamePage", null, {
 		return false;
 	},
 
+	getFavoriteLabel: function(name){
+		var metaLists = [
+			this.bld && this.bld.buildingsData,
+			this.village && this.village.jobs,
+			this.science && this.science.techs,
+			this.science && this.science.policies,
+			this.prestige && this.prestige.perks,
+			this.workshop && this.workshop.upgrades,
+			this.workshop && this.workshop.crafts,
+			this.workshop && this.workshop.zebraUpgrades,
+			this.diplomacy && this.diplomacy.races,
+			this.religion && this.religion.zigguratUpgrades,
+			this.religion && this.religion.religionUpgrades,
+			this.religion && this.religion.transcendenceUpgrades,
+			this.religion && this.religion.pactsManager && this.religion.pactsManager.pacts,
+			this.space && this.space.programs,
+			this.space && this.space.planets,
+			this.time && this.time.chronoforgeUpgrades,
+			this.time && this.time.voidspaceUpgrades,
+			this.challenges && this.challenges.challenges,
+			this.village && this.village.map && this.village.map.biomes
+		];
+		for (var li = 0; li < metaLists.length; li++) {
+			var list = metaLists[li];
+			if (!list) { continue; }
+			for (var i = 0; i < list.length; i++) {
+				var meta = list[i];
+				if (meta && meta.name === name) {
+					return meta.label || meta.title || meta.name;
+				}
+				if (meta && meta.buildings) {
+					for (var bi = 0; bi < meta.buildings.length; bi++) {
+						var bld = meta.buildings[bi];
+						if (bld && bld.name === name) {
+							return bld.label || bld.title || bld.name;
+						}
+					}
+				}
+			}
+		}
+		return name;
+	},
+
+	getFavoriteList: function(){
+		var list = [];
+		var favorites = this.favoriteItems || {};
+		for (var key in favorites) {
+			if (favorites[key]) {
+				list.push({ key: key, label: this.getFavoriteLabel(key) });
+			}
+		}
+		list.sort(function(a, b){ return a.label.localeCompare(b.label); });
+		return list;
+	},
+
 	/**
 	 * Collect every manager's state, write it to localStorage, and hand the
 	 * un-stringified blob back - callers (export, KGNet upload) expect the object.

@@ -163,6 +163,9 @@ dojo.declare("classes.ui.DesktopUI", classes.ui.UISystem, {
     calenderDivTooltip: null,
     calendarSignSpanTooltip: null,
 
+    favoritesTabVisible: false,
+    favoriteListSignature: null,
+
     fontSize: null,
 
     //current selected game tab
@@ -664,6 +667,9 @@ dojo.declare("classes.ui.DesktopUI", classes.ui.UISystem, {
         this.updateCalendar();
         this.updateUndoButton();
         this.updateAdvisors();
+        if (this.favoritesTabVisible) {
+            this.renderFavorites();
+        }
 
         //this.toolbar.update();
 
@@ -943,13 +949,54 @@ dojo.declare("classes.ui.DesktopUI", classes.ui.UISystem, {
         $("#rightTabLog").show();
         $("#logLink").toggleClass("active", true);
         $("#queueLink").toggleClass("active", false);
+        $("#favoritesLink").toggleClass("active", false);
         $("#rightTabQueue").hide();
+        $("#rightTabFavorites").hide();
+        this.favoritesTabVisible = false;
     },
     loadQueue: function(){
         $("#rightTabLog").hide();
         $("#rightTabQueue").show();
         $("#logLink").toggleClass("active", false);
         $("#queueLink").toggleClass("active", true);
+        $("#favoritesLink").toggleClass("active", false);
+        $("#rightTabFavorites").hide();
+        this.favoritesTabVisible = false;
+    },
+    loadFavorites: function(){
+        $("#rightTabLog").hide();
+        $("#rightTabQueue").hide();
+        $("#rightTabFavorites").show();
+        $("#logLink").toggleClass("active", false);
+        $("#queueLink").toggleClass("active", false);
+        $("#favoritesLink").toggleClass("active", true);
+        this.favoritesTabVisible = true;
+        this.renderFavorites(true);
+    },
+    renderFavorites: function(force){
+        if (!force && !this.favoritesTabVisible) {
+            return;
+        }
+        var viewport = dojo.byId("favoritesViewport");
+        if (!viewport) {
+            return;
+        }
+        var list = this.game.getFavoriteList();
+        var signature = list.map(function(item){ return item.key + ":" + item.label; }).join("|");
+        if (!force && signature === this.favoriteListSignature) {
+            return;
+        }
+        this.favoriteListSignature = signature;
+        dojo.empty(viewport);
+        if (!list.length) {
+            var empty = dojo.create("div", { className: "favorite-empty" }, viewport);
+            empty.textContent = $I("ui.favorites.empty");
+            return;
+        }
+        for (var i = 0; i < list.length; i++) {
+            var row = dojo.create("div", { className: "favorite-item" }, viewport);
+            row.textContent = "\u2605 " + list[i].label;
+        }
     },
     resetConsole: function(){
         this.game.console.resetState();
@@ -1014,6 +1061,7 @@ dojo.declare("classes.ui.DesktopUI", classes.ui.UISystem, {
         if (this.game.getFeatureFlag("QUEUE")){
             $("#queueLink").text($I("ui.queue.link"));
         }
+        $("#favoritesLink").text($I("ui.favorites.link"));
         $("#clearLogHref").text($I("ui.clear.log"));
         $("#logFiltersBlockText").html("[<span id=\"filterIcon\">+</span>] " + $I("ui.log.filters.block")); //We don't want to have <span> tags inside the i18n text, so we'll move it here instead.
         $("#pauseBtn").text($I("ui.pause"));

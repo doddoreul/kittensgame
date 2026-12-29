@@ -739,6 +739,22 @@ test("Favorites whitelist blocks non-favorite purchases only", () => {
     game.favoriteItems = savedFavorites;
 });
 
+test("Favorites list resolves starred items to their display labels", () => {
+    const savedFavorites = game.favoriteItems;
+    game.favoriteItems = { field: true, lizards: true, calendar: false, unknownThing: true };
+
+    const list = game.getFavoriteList();
+    const labels = {};
+    list.forEach(item => { labels[item.key] = item.label; });
+
+    expect(list.length).toBe(3);
+    expect(labels.field).toBe(game.bld.get("field").label);
+    expect(labels.lizards).toBe(game.diplomacy.get("lizards").title);
+    expect(labels.unknownThing).toBe("unknownThing");
+
+    game.favoriteItems = savedFavorites;
+});
+
 test("QoL parallel queue buys every affordable entry in one tick", () => {
     const queue = game.time.queue;
     const catnip = game.resPool.get("catnip");

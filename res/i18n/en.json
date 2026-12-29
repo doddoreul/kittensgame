@@ -1952,6 +1952,8 @@
     "ui.undo.religion.refine": "Undo refining {0} {1} into {2} {3}.",
     "ui.undo.workshop.craft": "Undo crafting {0} {1}.",
     "ui.queue.link": "Queue",
+    "ui.favorites.link": "Favorites",
+    "ui.favorites.empty": "No favorites yet",
 
     "ui.close": "close",
     "ui.energyMonitor.title": "Energy monitor",

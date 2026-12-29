@@ -1137,9 +1137,7 @@ h1, h2 {
 }
 
 .right-tab-header a {
-    padding: 5px;
-    padding-left: 30px;
-    padding-right: 30px;
+    padding: 5px 12px;
 }
 
 .right-tab-header a.active {
@@ -1165,6 +1163,21 @@ h1, h2 {
 .right-tab {
     height: calc(100% - 150px);
     overflow-y: hidden;
+}
+
+#favoritesViewport {
+    height: 100%;
+    overflow-y: auto;
+    padding-top: 10px;
+}
+
+.favorite-item {
+    padding: 2px 4px;
+}
+
+.favorite-empty {
+    padding-top: 10px;
+    opacity: 0.7;
 }
 
 .toolbarIcon.sorrow div {
