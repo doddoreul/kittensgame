@@ -2963,6 +2963,131 @@ var GamePage = dojo.declare("com.nuclearunicorn.game.ui.GamePage", null, {
 	},
 
 	/**
+	 * Everything known to spend `resName`: active buildings and population first,
+	 * then recurring actions. `auto` is null when the consumer has no automation,
+	 * otherwise it tells whether that automation is actually enabled.
+	 */
+	getResourceConsumers: function(resName){
+		var game = this;
+		var rows = [];
+		var seen = {};
+		var addRow = function(key, label, auto){
+			if (!label || seen[key]) { return; }
+			seen[key] = true;
+			rows.push({ key: key, label: label, auto: auto === undefined ? null : auto });
+		};
+		var autoActive = function(flag){
+			return Boolean(flag && game.opts.enableQoL);
+		};
+
+		//recurring village actions and their QoL automations
+		var festivalResources = { manpower: true, culture: true, parchment: true };
+		if (festivalResources[resName]) {
+			addRow("autoFestival", $I("ui.consumption.festival"), autoActive(this.village.autoFestival));
+		}
+		if (resName === "manpower") {
+			addRow("autoHunt", $I("ui.consumption.hunt"), autoActive(this.village.autoHunt));
+			addRow("autoExplore", $I("ui.consumption.exploration"), autoActive(this.village.autoExplore));
+			addRow("autoHQ", $I("ui.consumption.hq"), autoActive(this.village.autoUpgradeHQ));
+		}
+		if (resName === "gold") {
+			addRow("autoPromote", $I("ui.consumption.promote"), autoActive(this.village.autoPromote));
+		}
+		if (resName === "temporalFlux") {
+			addRow("autoTempusFugit", $I("ui.consumption.tempusFugit"), autoActive(this.time.autoTempusFugit));
+		}
+		if (resName === "necrocorn") {
+			addRow("pacts", $I("ui.consumption.pacts"), null);
+		}
+
+		//trade: gold/manpower are paid by every caravan, the bought resource by its race
+		var anyRaceUnlocked = false;
+		var anyAutoTrade = false;
+		for (var ri = 0; ri < this.diplomacy.races.length; ri++) {
+			var race = this.diplomacy.races[ri];
+			if (!race.unlocked) { continue; }
+			anyRaceUnlocked = true;
+			if (this.diplomacy.autoTrades[race.name]) { anyAutoTrade = true; }
+
+			if (race.buys && race.buys[0] && race.buys[0].name === resName) {
+				addRow("trade-" + race.name, $I("ui.consumption.tradeRace", [race.title]),
+					autoActive(this.diplomacy.autoTrades[race.name]));
+			}
+			if (race.embassyPrices) {
+				for (var epi = 0; epi < race.embassyPrices.length; epi++) {
+					if (race.embassyPrices[epi].name === resName) {
+						addRow("embassy-" + race.name, $I("ui.consumption.embassy", [race.title]),
+							autoActive(this.diplomacy.autoEmbassies[race.name]));
+						break;
+					}
+				}
+			}
+		}
+		if ((resName === "manpower" || resName === "gold") && anyRaceUnlocked) {
+			addRow("trade", $I("ui.consumption.trade"), autoActive(anyAutoTrade));
+		}
+
+		//steamworks automation crafts beams/slabs/plates when the resource tank is nearly full
+		var steamworks = this.bld.get("steamworks");
+		if (steamworks && steamworks.on > 0 && this.workshop.get("factoryAutomation").researched
+			&& (resName === "wood" || resName === "minerals" || resName === "iron")) {
+			addRow("steamworksAutomation", $I("ui.consumption.steamworksAutomation"), Boolean(steamworks.isAutomationEnabled));
+		}
+
+		//population and jobs
+		var kittenConsumption = this.village.getResConsumption()[resName] || 0;
+		if (kittenConsumption < 0) {
+			addRow("kittens", $I("ui.consumption.kittens"), null);
+		}
+		var engineerConsumption = this.workshop.getConsumptionEngineers()[resName] || 0;
+		if (engineerConsumption < 0) {
+			addRow("engineers", $I("ui.consumption.engineers"), null);
+		}
+		var ambassadorConsumption = this.diplomacy.getAmbassadorEffect(resName + "ConsumptionAmbassadors");
+		if (ambassadorConsumption > 0) {
+			addRow("ambassadors", $I("ui.consumption.ambassadors"), null);
+		}
+
+		//active buildings and space buildings whose effects drain this resource
+		var scanBuilding = function(bld){
+			if (!bld || !bld.on) { return; }
+			var effects = bld.effects;
+			if (bld.stages) {
+				var stage = bld.stages[bld.stage || 0];
+				if (stage && stage.effects) { effects = stage.effects; }
+			}
+			if (!effects) { return; }
+			for (var effectName in effects) {
+				if (effects[effectName] < 0 && effectName.indexOf(resName) === 0
+					&& /PerTick|PerDay/.test(effectName)) {
+					var label = (bld.stages && bld.stages[bld.stage || 0] && bld.stages[bld.stage || 0].label)
+						|| bld.label || bld.name;
+					var buildingAuto = typeof bld.isAutomationEnabled === "boolean"
+						? (bld.qolAutomation ? autoActive(bld.isAutomationEnabled) : Boolean(bld.isAutomationEnabled))
+						: null;
+					addRow("bld-" + bld.name, label, buildingAuto);
+					return;
+				}
+			}
+		};
+		this.bld.buildingsData.forEach(scanBuilding);
+		if (this.space && this.space.planets) {
+			this.space.planets.forEach(function(planet){
+				(planet.buildings || []).forEach(scanBuilding);
+			});
+		}
+
+		//automations first so the answer to "is an auto consuming this?" is visible without scrolling
+		rows.sort(function(a, b){
+			var aAuto = a.auto === null ? 1 : 0;
+			var bAuto = b.auto === null ? 1 : 0;
+			if (aAuto !== bAuto) { return aAuto - bAuto; }
+			return a.label.localeCompare(b.label);
+		});
+		return rows;
+	},
+
+	/**
 	 * Collect every manager's state, write it to localStorage, and hand the
 	 * un-stringified blob back - callers (export, KGNet upload) expect the object.
 	 * @returns {SaveData}

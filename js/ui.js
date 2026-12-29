@@ -165,6 +165,9 @@ dojo.declare("classes.ui.DesktopUI", classes.ui.UISystem, {
 
     favoritesTabVisible: false,
     favoriteListSignature: null,
+    consumptionTabVisible: false,
+    consumptionSignature: null,
+    consumptionResource: null,
 
     fontSize: null,
 
@@ -670,6 +673,9 @@ dojo.declare("classes.ui.DesktopUI", classes.ui.UISystem, {
         if (this.favoritesTabVisible) {
             this.renderFavorites();
         }
+        if (this.consumptionTabVisible) {
+            this.renderConsumption();
+        }
 
         //this.toolbar.update();
 
@@ -950,9 +956,12 @@ dojo.declare("classes.ui.DesktopUI", classes.ui.UISystem, {
         $("#logLink").toggleClass("active", true);
         $("#queueLink").toggleClass("active", false);
         $("#favoritesLink").toggleClass("active", false);
+        $("#consumptionLink").toggleClass("active", false);
         $("#rightTabQueue").hide();
         $("#rightTabFavorites").hide();
+        $("#rightTabConsumption").hide();
         this.favoritesTabVisible = false;
+        this.consumptionTabVisible = false;
     },
     loadQueue: function(){
         $("#rightTabLog").hide();
@@ -960,18 +969,106 @@ dojo.declare("classes.ui.DesktopUI", classes.ui.UISystem, {
         $("#logLink").toggleClass("active", false);
         $("#queueLink").toggleClass("active", true);
         $("#favoritesLink").toggleClass("active", false);
+        $("#consumptionLink").toggleClass("active", false);
         $("#rightTabFavorites").hide();
+        $("#rightTabConsumption").hide();
         this.favoritesTabVisible = false;
+        this.consumptionTabVisible = false;
     },
     loadFavorites: function(){
         $("#rightTabLog").hide();
         $("#rightTabQueue").hide();
         $("#rightTabFavorites").show();
+        $("#rightTabConsumption").hide();
         $("#logLink").toggleClass("active", false);
         $("#queueLink").toggleClass("active", false);
         $("#favoritesLink").toggleClass("active", true);
+        $("#consumptionLink").toggleClass("active", false);
         this.favoritesTabVisible = true;
+        this.consumptionTabVisible = false;
         this.renderFavorites(true);
+    },
+    loadConsumption: function(){
+        $("#rightTabLog").hide();
+        $("#rightTabQueue").hide();
+        $("#rightTabFavorites").hide();
+        $("#rightTabConsumption").show();
+        $("#logLink").toggleClass("active", false);
+        $("#queueLink").toggleClass("active", false);
+        $("#favoritesLink").toggleClass("active", false);
+        $("#consumptionLink").toggleClass("active", true);
+        this.consumptionTabVisible = true;
+        this.favoritesTabVisible = false;
+        this.buildConsumptionSelect();
+        this.renderConsumption(true);
+    },
+    selectConsumptionResource: function(resName){
+        this.consumptionResource = resName;
+        this.renderConsumption(true);
+    },
+    buildConsumptionSelect: function(){
+        var select = dojo.byId("consumptionResourceSelect");
+        if (!select) {
+            return;
+        }
+        dojo.empty(select);
+        var resources = this.game.resPool.resources.slice();
+        resources.sort(function(a, b){
+            return (a.title || a.name).localeCompare(b.title || b.name);
+        });
+        for (var i = 0; i < resources.length; i++) {
+            var res = resources[i];
+            if (!res || !res.name || !res.title) {
+                continue;
+            }
+            dojo.create("option", { value: res.name, innerHTML: res.title }, select);
+            if (!this.consumptionResource) {
+                this.consumptionResource = res.name;
+            }
+        }
+        if (this.consumptionResource) {
+            select.value = this.consumptionResource;
+        }
+    },
+    renderConsumption: function(force){
+        if (!force && !this.consumptionTabVisible) {
+            return;
+        }
+        var viewport = dojo.byId("consumptionViewport");
+        var select = dojo.byId("consumptionResourceSelect");
+        if (!viewport || !select) {
+            return;
+        }
+        var resName = this.consumptionResource || select.value;
+        if (!resName) {
+            return;
+        }
+        var rows = this.game.getResourceConsumers(resName);
+        var signature = resName + "|" + rows.map(function(row){
+            return row.key + ":" + row.label + ":" + (row.auto === null ? "-" : (row.auto ? "1" : "0"));
+        }).join("|");
+        if (!force && signature === this.consumptionSignature) {
+            return;
+        }
+        this.consumptionSignature = signature;
+        dojo.empty(viewport);
+        if (!rows.length) {
+            var empty = dojo.create("div", { className: "consumption-empty" }, viewport);
+            empty.textContent = $I("ui.consumption.empty");
+            return;
+        }
+        for (var i = 0; i < rows.length; i++) {
+            var row = rows[i];
+            var rowNode = dojo.create("div", { className: "consumption-row" }, viewport);
+            var label = dojo.create("span", { className: "consumption-label" }, rowNode);
+            label.textContent = row.label;
+            if (row.auto !== null) {
+                var auto = dojo.create("span", {
+                    className: "consumption-auto " + (row.auto ? "on" : "off")
+                }, rowNode);
+                auto.textContent = $I(row.auto ? "ui.consumption.autoOn" : "ui.consumption.autoOff");
+            }
+        }
     },
     renderFavorites: function(force){
         if (!force && !this.favoritesTabVisible) {
@@ -1062,6 +1159,7 @@ dojo.declare("classes.ui.DesktopUI", classes.ui.UISystem, {
             $("#queueLink").text($I("ui.queue.link"));
         }
         $("#favoritesLink").text($I("ui.favorites.link"));
+        $("#consumptionLink").text($I("ui.consumption.link"));
         $("#clearLogHref").text($I("ui.clear.log"));
         $("#logFiltersBlockText").html("[<span id=\"filterIcon\">+</span>] " + $I("ui.log.filters.block")); //We don't want to have <span> tags inside the i18n text, so we'll move it here instead.
         $("#pauseBtn").text($I("ui.pause"));

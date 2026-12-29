@@ -755,6 +755,41 @@ test("Favorites list resolves starred items to their display labels", () => {
     game.favoriteItems = savedFavorites;
 });
 
+test("Consumption list reports recurring consumers and effective auto state", () => {
+    const saved = {
+        qol: game.opts.enableQoL,
+        autoHunt: game.village.autoHunt,
+        autoExplore: game.village.autoExplore,
+        autoUpgradeHQ: game.village.autoUpgradeHQ
+    };
+    game.opts.enableQoL = true;
+    game.village.autoHunt = true;
+    game.village.autoExplore = false;
+    game.village.autoUpgradeHQ = true;
+
+    const rows = game.getResourceConsumers("manpower");
+    const byLabel = {};
+    rows.forEach(row => { byLabel[row.label] = row; });
+
+    expect(byLabel[$I("ui.consumption.hunt")].auto).toBe(true);
+    expect(byLabel[$I("ui.consumption.exploration")].auto).toBe(false);
+    expect(byLabel[$I("ui.consumption.hq")].auto).toBe(true);
+    expect(rows[0].auto).not.toBe(null); //automations are shown first
+
+    //the QoL master switch disables every automation
+    game.opts.enableQoL = false;
+    const qolOffRows = game.getResourceConsumers("manpower");
+    const hunt = qolOffRows.find(row => row.label === $I("ui.consumption.hunt"));
+    expect(hunt.auto).toBe(false);
+
+    expect(game.getResourceConsumers("unknownResource")).toEqual([]);
+
+    game.opts.enableQoL = saved.qol;
+    game.village.autoHunt = saved.autoHunt;
+    game.village.autoExplore = saved.autoExplore;
+    game.village.autoUpgradeHQ = saved.autoUpgradeHQ;
+});
+
 test("QoL parallel queue buys every affordable entry in one tick", () => {
     const queue = game.time.queue;
     const catnip = game.resPool.get("catnip");
