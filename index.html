@@ -3,9 +3,6 @@
 
 	<head>
 		<meta charset="utf-8">
-		<meta http-equiv="Cache-Control" content="private, no-cache, no-store">
-		<meta http-equiv="Pragma" content="no-cache">
-		<meta http-equiv="Expires" content="0">
 
 		<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 
@@ -33,19 +30,14 @@
 			});
 		</script>
 
-		<!-- Global site tag (gtag.js) - Google Analytics -->
-		<script async src="https://www.googletagmanager.com/gtag/js?id=G-0QBDX221PR"></script>
-		<script>
-			window.dataLayer = window.dataLayer || [];
-			function gtag(){dataLayer.push(arguments);}
-			gtag('js', new Date());
-
-			gtag('config', 'G-0QBDX221PR');
-		</script>
-
 		<script type="text/javascript">
 			var now = Date.now();
-			$("<link />").attr("rel", "stylesheet").attr("type", "text/css").attr("href", "res/default.css?_=" + now).appendTo($("head"));
+			var host = window.location.hostname;
+			var isLocalhost = window.location.protocol == "file:" || host == "localhost" || host == "127.0.0.1" || host.startsWith("192.168");
+			var invalidateCache = isLocalhost;
+			$("<link />").attr("rel", "stylesheet").attr("type", "text/css")
+				.attr("href", "res/default.css" + (invalidateCache ? "?_=" + now : ""))
+				.appendTo($("head"));
 		</script>
 
 		<script>
@@ -68,14 +60,6 @@
 
 			var version = "1.6.1.0"; // fallback only; real value from version.json (stamped by metachrome release.ts)
 			var buildRevision = 0;
-
-			var invalidateCache = false;
-
-			var host = window.location.hostname;
-			var isLocalhost = window.location.protocol == "file:" || host == "localhost" || host == "127.0.0.1" || host.startsWith("192.168");
-			if (isLocalhost){
-				invalidateCache = true;
-			}
 
 			var loadingProgress = 0,
 				progressMax = 0;
@@ -171,7 +155,7 @@
 				$("<link />")
 					.attr("rel", "stylesheet")
 					.attr("type", "text/css")
-					.attr("href", "res/theme_" + themeId + ".css?_=" + timestamp)
+					.attr("href", "res/theme_" + themeId + ".css" + (invalidateCache ? "?_=" + timestamp : ""))
 					.appendTo($("head"));
 			}
 
@@ -244,7 +228,8 @@
 					}
 				}
 
-				var def = $.getJSON("version.json?="+now).then(function(vjson){ window.KGVersion = vjson; version = vjson.version; }).then(function(){ return $.getJSON("build.version.json?="+now); }, function(){ return $.getJSON("build.version.json?="+now); }).then(function(json){
+				var jsonCacheQuery = invalidateCache ? "?_=" + now : "";
+				var def = $.getJSON("version.json" + jsonCacheQuery).then(function(vjson){ window.KGVersion = vjson; version = vjson.version; }).then(function(){ return $.getJSON("build.version.json" + jsonCacheQuery); }, function(){ return $.getJSON("build.version.json" + jsonCacheQuery); }).then(function(json){
 					buildRevision = json.buildRevision;
 					console.log("build revison is: " + buildRevision);
 					$("#versionLink").html(version + channelSuffix + ".r" + buildRevision);
@@ -262,7 +247,7 @@
 					// the build revision is known: the modules can be fetched in parallel
 					// instead of one round trip after the other
 					prefetchModules(["core"].concat(modules));
-					var langPromise = i18nLang.init(now);
+					var langPromise = i18nLang.init(invalidateCache ? now : (buildRevision || version));
 					langPromise.done(function() {
 						loadingMessages = [							$I("ui.loading.msg.0"),
 							$I("ui.loading.msg.1"),

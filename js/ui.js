@@ -1555,6 +1555,9 @@ dojo.declare("classes.ui.DesktopUI", classes.ui.UISystem, {
 
     checkForUpdates: function(){
         var self = this;
+        if (navigator.onLine === false) {
+            return;
+        }
         var now = Date.now();
         
         $.getJSON("build.version.json?=" + now).then(function(json){
