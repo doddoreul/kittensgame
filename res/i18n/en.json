@@ -2022,7 +2022,7 @@
     "village.autoExplore": "Auto explore",
     "village.autoPromote": "Auto-promote kittens",
     "village.autoUpgradeHQ": "Auto upgrade HQ",
-    "trade.autoCaravan": "Auto caravan (x20)",
+    "trade.autoCaravan": "Auto caravans (max 1/2 catpower)",
     "trade.emergencyCaravan": "Emergency caravan",
     "trade.autoEmbassy": "Auto embassy purchase",
     "ui.option.hodl.tip": "Use dynamic b-coin value",

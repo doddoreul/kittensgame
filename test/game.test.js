@@ -820,7 +820,7 @@ test("QoL parallel queue buys every affordable entry in one tick", () => {
     game.opts.enableQoL = saved.qol;
 });
 
-test("QoL auto trade: one batch per game day above half catpower, and it leaves the undo slot alone", () => {
+test("QoL auto trade: one batch per game day above half catpower, spending at most half max, and leaves undo alone", () => {
     const dip = game.diplomacy;
     const race = dip.get("lizards");
     race.unlocked = true;
@@ -828,8 +828,8 @@ test("QoL auto trade: one batch per game day above half catpower, and it leaves 
     game.opts.enableQoL = true;
 
     game.resPool.get("gold").value = 1e9;
-    game.resPool.get("manpower").maxValue = 2000;
-    game.resPool.get("manpower").value = 2000;
+    game.resPool.get("manpower").maxValue = 4000;
+    game.resPool.get("manpower").value = 4000;
     game.resPool.get(race.buys[0].name).value = 1e9;
 
     const marker = { sentinel: true };
@@ -837,7 +837,8 @@ test("QoL auto trade: one batch per game day above half catpower, and it leaves 
 
     const before = game.resPool.get("manpower").value;
     dip.update();
-    expect(before - game.resPool.get("manpower").value).toBeGreaterThan(0); //one batch went out
+    //40 convoys of 50 catpower = half of 4000, instead of the old fixed 20
+    expect(before - game.resPool.get("manpower").value).toBe(2000);
     expect(dip.autoTradeCooldown).toBe(game.calendar.ticksPerDay);
     expect(game.undoChange).toBe(marker); //the automation did not steal the undo slot
 
@@ -847,10 +848,10 @@ test("QoL auto trade: one batch per game day above half catpower, and it leaves 
 
     //at or below half catpower, no new batch is sent
     dip.autoTradeCooldown = 0;
-    game.resPool.get("manpower").value = 1000;
+    game.resPool.get("manpower").value = 2000;
     dip.update();
     expect(dip.autoTradeCooldown).toBe(0);
-    expect(game.resPool.get("manpower").value).toBe(1000);
+    expect(game.resPool.get("manpower").value).toBe(2000);
 });
 
 test("Legacy bldData favorites are migrated into game.favorites", () => {

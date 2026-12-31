@@ -632,12 +632,28 @@ dojo.declare("classes.managers.DiplomacyManager", null, {
 			this.game.console.silent = true;
 			try {
 				var autoTradeManpower = this.game.resPool.get("manpower");
-				if (!this.autoTradeCooldown && autoTradeManpower.value > (autoTradeManpower.maxValue || 0) * 0.5) {
+				var autoTradeMaxSpend = (autoTradeManpower.maxValue || 0) * 0.5;
+				if (!this.autoTradeCooldown && autoTradeManpower.value > autoTradeMaxSpend) {
 					var traded = false;
+					var autoTradeManpowerCost = this.getManpowerCost();
+					var autoTradeBudget = autoTradeManpowerCost > 0
+						? Math.floor(autoTradeMaxSpend / autoTradeManpowerCost)
+						: Infinity;
 					for (var ai = 0; ai < this.races.length; ai++) {
 						var autoRace = this.races[ai];
-						if (autoRace.unlocked && this.autoTrades[autoRace.name] && this.hasMultipleResources(autoRace, 20)) {
-							this.tradeMultiple(autoRace, 20);
+						if (!autoRace.unlocked || !this.autoTrades[autoRace.name]) {
+							continue;
+						}
+						var tradeAmt = this.getMaxTradeAmt(autoRace);
+						if (!tradeAmt) {
+							continue;
+						}
+						if (autoTradeBudget !== Infinity) {
+							tradeAmt = Math.min(tradeAmt, autoTradeBudget);
+						}
+						if (tradeAmt > 0) {
+							this.tradeMultiple(autoRace, tradeAmt);
+							autoTradeBudget -= tradeAmt;
 							traded = true;
 						}
 					}
